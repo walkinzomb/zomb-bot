@@ -1995,7 +1995,6 @@ if (
     ]
   }))
 ]
-      ]
     });
 
     await ticketChannel.send({
