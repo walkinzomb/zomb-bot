@@ -171,7 +171,7 @@ let antiNukeData = {
   vouches: {},
   vouchRoles: {},
   jailRoles: {},
-  jailChannels: {}
+  jailChannels: {},
   serverWhitelist: ["1574119118175600640"]
 };
 
