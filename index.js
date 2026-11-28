@@ -4291,13 +4291,23 @@ return message.reply(
     "`/ping` — Check bot response\n" +
     "`/help` — Display bot commands\n\n" +
 
-    "**ZOMB ROLE COMMANDS**\n\n" +
-    "`~r @user role` — Give or remove a role\n" +
-    "`~role @user role` — Role command alias\n" +
-    "`~ir role` — View members with a role\n" +
-    "`~roleinfo role` — View role information\n" +
-    "`~roles` — View server roles\n" +
-    "`~inrole role` — View members in a role\n\n" +
+   
+"**ZOMB ROLE COMMANDS**\n\n" +
+"`~r @user role` — Give or remove a role\n" +
+"`~role @user role` — Role command alias\n" +
+"`~r create RoleName` — Create a role\n" +
+"`~role create RoleName` — Create a role\n" +
+"`~r color @role color` — Change role color\n" +
+"`~role color @role color` — Change role color\n" +
+"`~r icon @role :emoji:` — Set role icon\n" +
+"`~role icon @role :emoji:` — Set role icon\n" +
+"`~r delete @role` — Delete a role\n" +
+"`~role delete @role` — Delete a role\n" +
+"`~ir role` — View members with a role\n" +
+"`~roleinfo role` — View role information\n" +
+"`~roles` — View all server roles and member counts\n" +
+"`~inrole role` — View members in a role\n\n" +
+
 
     "**ZOMB AFK COMMANDS**\n\n" +
     "`~afk [reason]` — Set your AFK status\n" +
