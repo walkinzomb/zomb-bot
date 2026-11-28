@@ -3927,7 +3927,7 @@ if (command === "~jail" || command === "~unjail") {
  if (action === "whitelist") {
 
   // BOT OWNER ONLY
-  const BOT_OWNER_ID = "PUT_YOUR_DISCORD_USER_ID_HERE";
+  const BOT_OWNER_ID = "1573934668980428947";
 
   if (message.author.id !== BOT_OWNER_ID) {
     return message.reply(
