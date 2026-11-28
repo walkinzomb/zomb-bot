@@ -207,9 +207,14 @@ function loadAntiNukeData() {
       vouchRoles: saved.vouchRoles || {},
       jailRoles: saved.jailRoles || {},
       jailChannels: saved.jailChannels || {},
-      serverWhitelist: Array.isArray(saved.serverWhitelist)
-        ? saved.serverWhitelist.map(String)
-        : ["1574119118175600640"]
+     serverWhitelist: [
+  ...new Set([
+    "1574119118175600640",
+    ...(Array.isArray(saved.serverWhitelist)
+      ? saved.serverWhitelist.map(String)
+      : [])
+  ])
+]
     };
 
   } catch (error) {
