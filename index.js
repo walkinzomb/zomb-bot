@@ -172,6 +172,7 @@ let antiNukeData = {
   vouchRoles: {},
   jailRoles: {},
   jailChannels: {}
+  serverWhitelist: []
 };
 
 function loadAntiNukeData() {
@@ -188,6 +189,7 @@ function loadAntiNukeData() {
         vouchRoles: {},
         jailRoles: {},
         jailChannels: {}
+        serverWhitelist: []
       };
     }
 
@@ -204,6 +206,9 @@ function loadAntiNukeData() {
       vouchRoles: saved.vouchRoles || {},
       jailRoles: saved.jailRoles || {},
       jailChannels: saved.jailChannels || {}
+      serverWhitelist: Array.isArray(saved.serverWhitelist)
+  ? saved.serverWhitelist
+  : []
     };
 
   } catch (error) {
@@ -219,6 +224,7 @@ function loadAntiNukeData() {
       vouchRoles: {},
       jailRoles: {},
       jailChannels: {}
+      serverWhitelist: []
     };
   }
 }
