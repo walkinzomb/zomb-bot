@@ -2339,7 +2339,77 @@ if (message.guild) {
 
 
   
+// ==========================================
+// ZOMB TICKET ROLE SETTINGS
+// ==========================================
 
+if (command === "~ticket" && (args[1] || "").toLowerCase() === "role") {
+  if (!message.member.permissions.has(
+    PermissionsBitField.Flags.Administrator
+  )) {
+    return message.reply("You need Administrator permission to manage ticket roles.");
+  }
+
+  const guildId = message.guild.id;
+  const action = (args[2] || "").toLowerCase();
+  const role = message.mentions.roles.first();
+
+  if (!ticketData[guildId]) {
+    ticketData[guildId] = {
+      staffRoles: []
+    };
+  }
+
+  if (!Array.isArray(ticketData[guildId].staffRoles)) {
+    ticketData[guildId].staffRoles = [];
+  }
+
+  if (!role) {
+    return message.reply(
+      "Usage: `~ticket role @role` or `~ticket role remove @role`"
+    );
+  }
+
+  // REMOVE ROLE
+  if (action === "remove") {
+    if (!ticketData[guildId].staffRoles.includes(role.id)) {
+      return message.reply("That role does not have ticket access.");
+    }
+
+    ticketData[guildId].staffRoles =
+      ticketData[guildId].staffRoles.filter(id => id !== role.id);
+
+    saveTicketData();
+
+    return message.reply(
+      `Removed ${role} from the ticket access roles.`
+    );
+  }
+
+  // ADD ROLE
+  if (action && action !== "remove") {
+    return message.reply(
+      "Usage: `~ticket role @role` or `~ticket role remove @role`"
+    );
+  }
+
+  if (ticketData[guildId].staffRoles.includes(role.id)) {
+    return message.reply("That role already has ticket access.");
+  }
+
+  ticketData[guildId].staffRoles.push(role.id);
+
+  if (!saveTicketData()) {
+    ticketData[guildId].staffRoles =
+      ticketData[guildId].staffRoles.filter(id => id !== role.id);
+
+    return message.reply("Could not save the ticket role settings. Try again.");
+  }
+
+  return message.reply(
+    `${role} can now view and access ZOMB tickets.`
+  );
+}
 
 
 // ==========================================
