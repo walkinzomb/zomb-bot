@@ -1907,6 +1907,7 @@ return interaction.update({
         });
       }
     }
+
 // ==========================================
 // ZOMB TICKET CREATE BUTTON
 // ==========================================
@@ -1962,39 +1963,45 @@ if (
       ).size + 1
     ).padStart(3, "0");
 
-   permissionOverwrites: [
-  {
-    id: guild.id,
-    deny: ["ViewChannel"]
-  },
-  {
-    id: interaction.user.id,
-    allow: [
-      "ViewChannel",
-      "SendMessages",
-      "ReadMessageHistory",
-      "AttachFiles"
-    ]
-  },
-  {
-    id: botMember.id,
-    allow: [
-      "ViewChannel",
-      "SendMessages",
-      "ReadMessageHistory",
-      "ManageChannels"
-    ]
-  },
-  ...(ticketData[guild.id]?.staffRoles || []).map(roleId => ({
-    id: roleId,
-    allow: [
-      "ViewChannel",
-      "SendMessages",
-      "ReadMessageHistory",
-      "AttachFiles"
-    ]
-  }))
-]
+    const ticketChannel = await guild.channels.create({
+      name: `ticket-${ticketNumber}`,
+      type: 0,
+      parent: category.id,
+      topic: `ZOMB_TICKET:${interaction.user.id}`,
+
+      permissionOverwrites: [
+        {
+          id: guild.id,
+          deny: ["ViewChannel"]
+        },
+        {
+          id: interaction.user.id,
+          allow: [
+            "ViewChannel",
+            "SendMessages",
+            "ReadMessageHistory",
+            "AttachFiles"
+          ]
+        },
+        {
+          id: botMember.id,
+          allow: [
+            "ViewChannel",
+            "SendMessages",
+            "ReadMessageHistory",
+            "ManageChannels"
+          ]
+        },
+        ...(ticketData[guild.id]?.staffRoles || []).map(roleId => ({
+          id: roleId,
+          allow: [
+            "ViewChannel",
+            "SendMessages",
+            "ReadMessageHistory",
+            "AttachFiles"
+          ]
+        }))
+      ]
     });
 
     await ticketChannel.send({
@@ -2016,6 +2023,7 @@ if (
     });
   }
 }
+
     // ==========================================
     // SLASH COMMANDS
     // ==========================================
