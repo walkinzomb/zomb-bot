@@ -2698,6 +2698,21 @@ if (command === "~help") {
         "`~jail setup @role` — Configure the jail role\n" +
         "`~jail @user` — Jail a member\n" +
         "`~unjail @user` — Release a member\n\n" +
+                "**ROLE MANAGEMENT**\n" +
+        "`~r @user role` — Give or remove a role\n" +
+        "`~role @user role` — Role command alias\n" +
+        "`~r create RoleName` — Create a role\n" +
+        "`~role create RoleName` — Create a role\n" +
+        "`~r color @role color` — Change role color\n" +
+        "`~role color @role color` — Change role color\n" +
+        "`~r icon @role :emoji:` — Set role icon\n" +
+        "`~role icon @role :emoji:` — Set role icon\n" +
+        "`~r delete @role` — Delete a role\n" +
+        "`~role delete @role` — Delete a role\n" +
+        "`~ir role` — View members with a role\n" +
+        "`~roleinfo role` — View role information\n" +
+        "`~roles` — View all server roles and member counts\n" +
+        "`~inrole role` — View members in a role\n\n" +
         "**FUN**\n" +
         "`~tictactoe @user` — Challenge someone to Tic-Tac-Toe\n" +
         "`~ttt @user` — Shortcut for Tic-Tac-Toe\n\n" +
@@ -2721,7 +2736,23 @@ if (command === "~help") {
         "`~an enable/disable` — Configure detection\n" +
         "`~an antibot enable/disable` — Configure Anti-Bot\n" +
         "`~snipe [number]` — View deleted messages\n" +
-        "`~an punishment enable/disable` — Configure punishment",
+        
+"`~an punishment enable/disable` — Configure punishment\n" +
+"`~an setlog #channel` — Set security logging channel\n\n" +
+
+"**MEMBER WHITELIST**\n" +
+"`~an whitelist add @user` — Whitelist a member\n" +
+"`~an whitelist remove @user` — Remove a member from whitelist\n" +
+"`~an whitelist list` — View whitelisted members\n\n" +
+
+"**SERVER WHITELIST**\n" +
+"`~an whitelist server SERVER_ID` — Authorize a server\n" +
+"`~an whitelist server remove SERVER_ID` — Remove server authorization\n" +
+"`~an whitelist server list` — View authorized servers\n\n" +
+
+"**GENERAL**\n" +
+"`/ping` — Check bot response",
+
         
         0x5865F2
       )
