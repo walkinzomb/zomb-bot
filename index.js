@@ -3628,6 +3628,89 @@ if (command === "~jail" || command === "~unjail") {
   if (action === "whitelist") {
     const setting = (args[2] || "").toLowerCase();
 
+    // SERVER WHITELIST
+    if (setting === "server") {
+      if (!Array.isArray(antiNukeData.serverWhitelist)) {
+        antiNukeData.serverWhitelist = [];
+      }
+
+      const serverAction = (args[3] || "").toLowerCase();
+
+      // ADD SERVER
+      if (/^\d{17,20}$/.test(args[3] || "")) {
+        const serverId = args[3];
+
+        if (antiNukeData.serverWhitelist.includes(serverId)) {
+          return message.reply("That server is already whitelisted.");
+        }
+
+        antiNukeData.serverWhitelist.push(serverId);
+
+        if (!saveAntiNukeData()) {
+          antiNukeData.serverWhitelist.pop();
+          return message.reply("ZOMB could not save the server whitelist.");
+        }
+
+        return message.reply(
+          `Server ID \`${serverId}\` has been added to ZOMB's authorized server list.`
+        );
+      }
+
+      // REMOVE SERVER
+      if (serverAction === "remove") {
+        const serverId = args[4];
+
+        if (!/^\d{17,20}$/.test(serverId || "")) {
+          return message.reply(
+            "Usage: `~an whitelist server remove SERVER_ID`"
+          );
+        }
+
+        if (!antiNukeData.serverWhitelist.includes(serverId)) {
+          return message.reply("That server is not whitelisted.");
+        }
+
+        const oldList = [...antiNukeData.serverWhitelist];
+
+        antiNukeData.serverWhitelist =
+          oldList.filter(id => id !== serverId);
+
+        if (!saveAntiNukeData()) {
+          antiNukeData.serverWhitelist = oldList;
+          return message.reply("ZOMB could not save the server whitelist.");
+        }
+
+        return message.reply(
+          `Server ID \`${serverId}\` has been removed from the authorized server list.`
+        );
+      }
+
+      // VIEW SERVERS
+      if (serverAction === "list") {
+        const servers = antiNukeData.serverWhitelist;
+
+        if (servers.length === 0) {
+          return message.reply("No servers are currently authorized.");
+        }
+
+        return message.reply({
+          embeds: [
+            zombEmbed(
+              "AUTHORIZED SERVERS",
+              servers.map(id => `• \`${id}\``).join("\n")
+            )
+          ]
+        });
+      }
+
+      return message.reply(
+        "**SERVER WHITELIST COMMANDS**\n\n" +
+        "`~an whitelist server SERVER_ID` — Add server\n" +
+        "`~an whitelist server remove SERVER_ID` — Remove server\n" +
+        "`~an whitelist server list` — View servers"
+      );
+    }
+
     // ADD MEMBER
     if (setting === "add") {
       const userId =
