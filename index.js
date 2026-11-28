@@ -2695,6 +2695,9 @@ if (command === "~help") {
         "`~mute @user [duration]` — Timeout a member\n" +
         "`~timeout @user duration` — Set a timeout\n" +
         "`~unmute @user` — Remove a timeout\n" +
+        "`~bc amount` — Clear messages\n" +
+"`~c amount` — Clear messages shortcut\n" +
+"`~purge amount` — Purge messages\n" +
         "`~jail setup @role` — Configure the jail role\n" +
         "`~jail @user` — Jail a member\n" +
         "`~unjail @user` — Release a member\n\n" +
@@ -2805,6 +2808,58 @@ if (command === "~tictactoe" || command === "~ttt") {
       `**Turn:** ${message.author} (X)`,
     components: buildTicTacToeRows(gameId, game)
   });
+}
+
+// ==========================================
+// ZOMB MESSAGE CLEAR / PURGE COMMANDS
+// ==========================================
+
+if (
+  command === "~bc" ||
+  command === "~c" ||
+  command === "~purge"
+) {
+  if (!message.member.permissions.has(
+    PermissionsBitField.Flags.ManageMessages
+  )) {
+    return message.reply("You need Manage Messages permission to use this command.");
+  }
+
+  const botMember = await message.guild.members.fetchMe();
+
+  if (!botMember.permissions.has(
+    PermissionsBitField.Flags.ManageMessages
+  )) {
+    return message.reply("ZOMB needs Manage Messages permission.");
+  }
+
+  const amount = Number(args[1]);
+
+  if (!Number.isInteger(amount) || amount < 1 || amount > 100) {
+    return message.reply(
+      "Usage: `~bc 10`, `~c 10`, or `~purge 10`\nYou can clear between 1 and 100 messages."
+    );
+  }
+
+  try {
+    const deleted = await message.channel.bulkDelete(amount + 1, true);
+
+    const cleared = Math.max(deleted.size - 1, 0);
+
+    const confirmation = await message.channel.send(
+      `Successfully cleared **${cleared} messages**.`
+    );
+
+    setTimeout(() => {
+      confirmation.delete().catch(() => {});
+    }, 5000);
+
+  } catch (error) {
+    console.error("[ZOMB PURGE ERROR]", error);
+    return message.reply("I couldn't clear those messages.");
+  }
+
+  return;
 }
 
 // ==========================================
