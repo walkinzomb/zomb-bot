@@ -1999,7 +1999,7 @@ const afkGuildId = message.guild.id;
 const afkUserId = message.author.id;
 
 // SET AFK
-if (command === "~afk") {
+if (command === "~afk" || command === "~a") {
   const reason = args.slice(1).join(" ") || "AFK";
 
   afkUsers[afkGuildId] ||= {};
