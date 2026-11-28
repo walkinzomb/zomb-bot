@@ -3726,7 +3726,7 @@ if (command === "~jail" || command === "~unjail") {
         });
       }
 
-      return message.reply(
+    
         
 
 return message.reply(
