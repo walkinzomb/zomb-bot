@@ -2195,6 +2195,7 @@ if (message.guild) {
   
 
 
+
 // ==========================================
 // ZOMB ROLE COMMANDS
 // ==========================================
@@ -2203,64 +2204,286 @@ if (
   command === "~r" ||
   command === "~role" ||
   command === "~ir" ||
-  command === "~roleinfo"
+  command === "~roleinfo" ||
+  command === "~roles"
 ) {
+
+  await message.guild.roles.fetch();
+
+  // ==========================================
+  // VIEW ALL SERVER ROLES
+  // ==========================================
+
+  if (command === "~roles") {
+    await message.guild.members.fetch();
+
+    const roles = message.guild.roles.cache
+      .filter(role => role.id !== message.guild.id)
+      .sort((a, b) => b.position - a.position);
+
+    const description = roles.map(role =>
+      `**${role.name}** [${role.members.size} members]`
+    );
+
+    const embed = new EmbedBuilder()
+      .setColor(0x2b2d31)
+      .setTitle("ZOMB SERVER ROLES")
+      .setDescription(description.join("\n") || "No roles found.")
+      .setFooter({ text: `Total roles: ${roles.size}` });
+
+    return message.reply({ embeds: [embed] });
+  }
+
+  // ==========================================
+  // ROLE PERMISSIONS
+  // ==========================================
+
   if (!message.member.permissions.has(PermissionsBitField.Flags.ManageRoles)) {
     return message.reply("You need Manage Roles permission to use this command.");
   }
 
-  await message.guild.roles.fetch();
+  const botMember = await message.guild.members.fetchMe();
 
-// ROLE INFO / MEMBER LIST
-if (command === "~ir" || command === "~roleinfo") {
-  const roleInput =
-    message.mentions.roles.first()?.id ||
-    args.slice(1).join(" ").trim();
+  if (!botMember.permissions.has(PermissionsBitField.Flags.ManageRoles)) {
+    return message.reply("ZOMB needs Manage Roles permission.");
+  }
 
-  const roleSearch = roleInput
-    .toLowerCase()
-    .replace(/[‘’]/g, "'")
-    .trim();
+  const action = args[1]?.toLowerCase();
 
-  const matches = message.guild.roles.cache.filter(r => {
-    const name = r.name
-      .toLowerCase()
+  // ==========================================
+  // ROLE SEARCH
+  // ==========================================
+
+  const findRole = (input) => {
+    if (!input) return null;
+
+    const search = input.toLowerCase()
       .replace(/[‘’]/g, "'")
       .trim();
 
-    return r.id === roleInput || name.includes(roleSearch);
-  });
+    const matches = message.guild.roles.cache.filter(role => {
+      const name = role.name.toLowerCase()
+        .replace(/[‘’]/g, "'")
+        .trim();
 
-  if (matches.size === 0) {
-    return message.reply("I couldn't find that role in this server.");
+      return role.id === input || name.includes(search);
+    });
+
+    if (matches.size !== 1) return null;
+
+    return matches.first();
+  };
+
+  // ==========================================
+  // CREATE ROLE
+  // ~r create VIP
+  // ~role create VIP
+  // ==========================================
+
+  if (action === "create") {
+    const roleName = args.slice(2).join(" ").trim();
+
+    if (!roleName) {
+      return message.reply("Usage: `~r create Role Name`");
+    }
+
+    const role = await message.guild.roles.create({
+      name: roleName,
+      reason: `Role created by ${message.author.tag}`
+    });
+
+    return message.reply(`Successfully created the ${role} role.`);
   }
 
-  if (matches.size > 1) {
-    return message.reply(
-      `Multiple roles match "${roleInput}": ${matches.map(r => r.name).join(", ")}`
+  // ==========================================
+  // CHANGE ROLE COLOR
+  // ~r color @VIP red
+  // ~role color @VIP #ff0000
+  // ==========================================
+
+  if (action === "color") {
+    const colorNames = {
+      red: "#ff0000",
+      blue: "#0000ff",
+      green: "#00ff00",
+      yellow: "#ffff00",
+      orange: "#ffa500",
+      purple: "#800080",
+      pink: "#ffc0cb",
+      black: "#000000",
+      white: "#ffffff",
+      cyan: "#00ffff",
+      gold: "#ffd700",
+      gray: "#808080",
+      grey: "#808080",
+      aqua: "#00ffff",
+      lime: "#00ff00"
+    };
+
+    const mentionedRole = message.mentions.roles.first();
+    const colorValue = args[args.length - 1];
+
+    const roleInput = mentionedRole
+      ? mentionedRole.id
+      : args.slice(2, -1).join(" ").trim();
+
+    if (!roleInput || !colorValue) {
+      return message.reply(
+        "Usage: `~r color @role red` or `~r color @role #ff0000`"
+      );
+    }
+
+    const role = findRole(roleInput);
+
+    if (!role) {
+      return message.reply("I couldn't find one matching role.");
+    }
+
+    if (role.managed || role.position >= message.member.roles.highest.position ||
+        role.position >= botMember.roles.highest.position) {
+      return message.reply("You cannot manage that role.");
+    }
+
+    const color = colorNames[colorValue.toLowerCase()] || colorValue;
+
+    if (!/^#?[0-9a-fA-F]{6}$/.test(color)) {
+      return message.reply("Please provide a valid color name or hex code.");
+    }
+
+    await role.setColor(color);
+
+    return message.reply(`Successfully changed ${role.name}'s color to ${color}.`);
+  }
+
+  // ==========================================
+  // ROLE ICON
+  // ~r icon @VIP :emoji:
+  // ~role icon @VIP :emoji:
+  // ==========================================
+
+  if (action === "icon") {
+    const mentionedRole = message.mentions.roles.first();
+    const emojiInput = args[args.length - 1];
+
+    const roleInput = mentionedRole
+      ? mentionedRole.id
+      : args.slice(2, -1).join(" ").trim();
+
+    if (!roleInput || !emojiInput) {
+      return message.reply(
+        "Usage: `~r icon @role :serveremoji:`"
+      );
+    }
+
+    const role = findRole(roleInput);
+
+    if (!role) {
+      return message.reply("I couldn't find that role.");
+    }
+
+    if (role.managed || role.position >= message.member.roles.highest.position ||
+        role.position >= botMember.roles.highest.position) {
+      return message.reply("You cannot manage that role.");
+    }
+
+    const emojiId = emojiInput.match(/\d{17,20}/)?.[0];
+    const emojiName = emojiInput.match(/^:([^:]+):$/)?.[1];
+
+    const emoji = message.guild.emojis.cache.find(e =>
+      (emojiId && e.id === emojiId) ||
+      (emojiName && e.name === emojiName)
     );
+
+    if (!emoji) {
+      return message.reply("Please use a custom emoji from this server.");
+    }
+
+    try {
+      await role.setIcon(
+        emoji.imageURL({ extension: "png", size: 256 })
+      );
+
+      return message.reply(`Successfully changed the icon for ${role.name}.`);
+    } catch (error) {
+      console.error("[ZOMB] Role icon error:", error);
+
+      return message.reply(
+        "I couldn't set that role icon. Make sure this server supports role icons."
+      );
+    }
   }
 
-  const role = matches.first();
+  // ==========================================
+  // DELETE ROLE
+  // ~r delete @VIP
+  // ~role delete @VIP
+  // ==========================================
 
-  await message.guild.members.fetch();
+  if (action === "delete") {
+    const mentionedRole = message.mentions.roles.first();
 
-  const members = role.members.map(member => member.user.tag);
+    const roleInput = mentionedRole
+      ? mentionedRole.id
+      : args.slice(2).join(" ").trim();
 
-  const embed = new EmbedBuilder()
-    .setColor(role.color || 0x2b2d31)
-    .setTitle(`MEMBERS IN ${role.name}`)
-    .setDescription(
-      members.length
-        ? members.map((name, i) => `**${i + 1}.** ${name}`).join("\n")
-        : "Nobody currently has this role."
-    )
-    .setFooter({ text: `Total members: ${members.length}` });
+    if (!roleInput) {
+      return message.reply("Usage: `~r delete @role`");
+    }
 
-  return message.reply({ embeds: [embed] });
-}
+    const role = findRole(roleInput);
 
+    if (!role) {
+      return message.reply("I couldn't find that role.");
+    }
+
+    if (role.managed || role.position >= message.member.roles.highest.position ||
+        role.position >= botMember.roles.highest.position) {
+      return message.reply("You cannot delete that role.");
+    }
+
+    const roleName = role.name;
+
+    await role.delete(`Deleted by ${message.author.tag}`);
+
+    return message.reply(`Successfully deleted the ${roleName} role.`);
+  }
+
+  // ==========================================
+  // ROLE INFO / MEMBER LIST
+  // ==========================================
+
+  if (command === "~ir" || command === "~roleinfo") {
+    const roleInput =
+      message.mentions.roles.first()?.id ||
+      args.slice(1).join(" ").trim();
+
+    const role = findRole(roleInput);
+
+    if (!role) {
+      return message.reply("I couldn't find that role in this server.");
+    }
+
+    await message.guild.members.fetch();
+
+    const members = role.members.map(member => member.user.tag);
+
+    const embed = new EmbedBuilder()
+      .setColor(role.color || 0x2b2d31)
+      .setTitle(`MEMBERS IN ${role.name}`)
+      .setDescription(
+        members.length
+          ? members.map((name, i) => `**${i + 1}.** ${name}`).join("\n")
+          : "Nobody currently has this role."
+      )
+      .setFooter({ text: `Total members: ${members.length}` });
+
+    return message.reply({ embeds: [embed] });
+  }
+
+  // ==========================================
   // ROLE TOGGLE
+  // ==========================================
+
   const targetId =
     message.mentions.users.first()?.id ||
     args[1]?.replace(/[<@!>]/g, "");
@@ -2281,44 +2504,19 @@ if (command === "~ir" || command === "~roleinfo") {
     return message.reply("I couldn't find that member in this server.");
   }
 
-  const roleSearch = roleInput
-    .toLowerCase()
-    .replace(/[‘’]/g, "'")
-    .trim();
+  const role = findRole(roleInput);
 
-  const matches = message.guild.roles.cache.filter(r => {
-    const name = r.name
-      .toLowerCase()
-      .replace(/[‘’]/g, "'")
-      .trim();
-
-    return r.id === roleInput || name.includes(roleSearch);
-  });
-
-  if (matches.size === 0) {
+  if (!role) {
     return message.reply("I couldn't find that role in this server.");
   }
 
-  if (matches.size > 1) {
-    return message.reply(
-      `Multiple roles match "${roleInput}": ${matches.map(r => r.name).join(", ")}`
-    );
-  }
-
-  const role = matches.first();
-
-  if (role.id === message.guild.id || role.managed) {
-    return message.reply("That role cannot be manually assigned or removed.");
-  }
-
-  if (role.position >= message.member.roles.highest.position) {
-    return message.reply("You cannot manage a role equal to or above your highest role.");
-  }
-
-  const botMember = await message.guild.members.fetchMe();
-
-  if (role.position >= botMember.roles.highest.position) {
-    return message.reply("That role is above or equal to ZOMB's highest role.");
+  if (
+    role.id === message.guild.id ||
+    role.managed ||
+    role.position >= message.member.roles.highest.position ||
+    role.position >= botMember.roles.highest.position
+  ) {
+    return message.reply("You cannot manage that role.");
   }
 
   if (targetMember.roles.cache.has(role.id)) {
@@ -2329,9 +2527,11 @@ if (command === "~ir" || command === "~roleinfo") {
   await targetMember.roles.add(role);
   return message.reply(`${role} has been added to ${targetMember}.`);
 }
+
 // ==========================================
 // ZOMB INROLE COMMAND
 // ==========================================
+
 
 if (command === "~inrole") {
   const roleInput =
