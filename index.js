@@ -3717,11 +3717,21 @@ if (command === "~jail" || command === "~unjail") {
       }
 
       return message.reply(
-        "**SERVER WHITELIST COMMANDS**\n\n" +
-        "`~an whitelist server SERVER_ID` — Add server\n" +
-        "`~an whitelist server remove SERVER_ID` — Remove server\n" +
-        "`~an whitelist server list` — View servers"
-      );
+        
+return message.reply(
+  "**ZOMB WHITELIST COMMANDS**\n\n" +
+
+  "**MEMBER WHITELIST (Owners Only)**\n" +
+  "`~an whitelist add @user` — Whitelist a member\n" +
+  "`~an whitelist remove @user` — Remove a member\n" +
+  "`~an whitelist list` — View whitelisted members\n\n" +
+
+  "**SERVER WHITELIST (Owners Only)**\n" +
+  "`~an whitelist server SERVER_ID` — Authorize a server\n" +
+  "`~an whitelist server remove SERVER_ID` — Remove server authorization\n" +
+  "`~an whitelist server list` — View authorized servers"
+);
+
     }
 
     // ADD MEMBER
