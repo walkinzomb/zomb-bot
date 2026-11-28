@@ -256,6 +256,47 @@ function saveAntiNukeData() {
 
 antiNukeData = loadAntiNukeData();
 
+// ==========================================
+// ZOMB TICKET DATA
+// ==========================================
+
+const TICKET_DATA_FILE = process.env.TICKET_FILE ||
+  path.join("/data", "tickets.json");
+
+function loadTicketData() {
+  try {
+    if (!fs.existsSync(TICKET_DATA_FILE)) {
+      return {};
+    }
+
+    return JSON.parse(
+      fs.readFileSync(TICKET_DATA_FILE, "utf8")
+    );
+  } catch (error) {
+    console.error("[ZOMB TICKET LOAD ERROR]", error);
+    return {};
+  }
+}
+
+let ticketData = loadTicketData();
+
+function saveTicketData() {
+  try {
+    fs.mkdirSync(path.dirname(TICKET_DATA_FILE), {
+      recursive: true
+    });
+
+    fs.writeFileSync(
+      TICKET_DATA_FILE,
+      JSON.stringify(ticketData, null, 2)
+    );
+
+    return true;
+  } catch (error) {
+    console.error("[ZOMB TICKET SAVE ERROR]", error);
+    return false;
+  }
+}
 
 // ==========================================
 // VOUCH SYSTEM
@@ -1298,6 +1339,7 @@ if (
 
   return;
 }
+  
     // ==========================================
     // VOUCH TYPE BUTTONS
     // ==========================================
@@ -1865,7 +1907,111 @@ return interaction.update({
         });
       }
     }
+// ==========================================
+// ZOMB TICKET CREATE BUTTON
+// ==========================================
 
+if (
+  interaction.isButton() &&
+  interaction.customId === "zomb_ticket_create"
+) {
+  const guild = interaction.guild;
+
+  if (!guild) {
+    return interaction.reply({
+      content: "Tickets can only be opened inside a server.",
+      ephemeral: true
+    });
+  }
+
+  await interaction.deferReply({ ephemeral: true });
+
+  try {
+    const categoryName = "ㅤ";
+
+    let category = guild.channels.cache.find(
+      channel =>
+        channel.type === 4 &&
+        channel.name === categoryName
+    );
+
+    if (!category) {
+      category = await guild.channels.create({
+        name: categoryName,
+        type: 4
+      });
+    }
+
+    const existingTicket = guild.channels.cache.find(
+      channel =>
+        channel.parentId === category.id &&
+        channel.topic === `ZOMB_TICKET:${interaction.user.id}`
+    );
+
+    if (existingTicket) {
+      return interaction.editReply({
+        content: `You already have an open ticket: ${existingTicket}`
+      });
+    }
+
+    const botMember = await guild.members.fetchMe();
+
+    const ticketNumber = String(
+      guild.channels.cache.filter(
+        channel => channel.parentId === category.id
+      ).size + 1
+    ).padStart(3, "0");
+
+    const ticketChannel = await guild.channels.create({
+      name: `ticket-${ticketNumber}`,
+      type: 0,
+      parent: category.id,
+      topic: `ZOMB_TICKET:${interaction.user.id}`,
+      permissionOverwrites: [
+        {
+          id: guild.id,
+          deny: ["ViewChannel"]
+        },
+        {
+          id: interaction.user.id,
+          allow: [
+            "ViewChannel",
+            "SendMessages",
+            "ReadMessageHistory",
+            "AttachFiles"
+          ]
+        },
+        {
+          id: botMember.id,
+          allow: [
+            "ViewChannel",
+            "SendMessages",
+            "ReadMessageHistory",
+            "ManageChannels"
+          ]
+        }
+      ]
+    });
+
+    await ticketChannel.send({
+      content:
+        `**ZOMB SUPPORT TICKET**\n\n` +
+        `Welcome <@${interaction.user.id}>.\n` +
+        `Please describe your issue. Staff will assist you shortly.`
+    });
+
+    return interaction.editReply({
+      content: `Your ticket has been created: ${ticketChannel}`
+    });
+
+  } catch (error) {
+    console.error("[ZOMB TICKET CREATE ERROR]", error);
+
+    return interaction.editReply({
+      content: "ZOMB could not create your ticket. Please check its channel permissions."
+    });
+  }
+}
     // ==========================================
     // SLASH COMMANDS
     // ==========================================
