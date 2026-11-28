@@ -195,21 +195,23 @@ function loadAntiNukeData() {
 
     const saved = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
 
-    return {
-      trusted: saved.trusted || {},
-      whitelist: saved.whitelist || {},
-      enabled: saved.enabled || {},
-      logs: saved.logs || {},
-      punishment: saved.punishment || {},
-      antiBot: saved.antiBot || {},
-      vouches: saved.vouches || {},
-      vouchRoles: saved.vouchRoles || {},
-      jailRoles: saved.jailRoles || {},
-      jailChannels: saved.jailChannels || {}
-      serverWhitelist: Array.isArray(saved.serverWhitelist)
-  ? saved.serverWhitelist
-  : []
-    };
+   
+return {
+  trusted: saved.trusted || {},
+  whitelist: saved.whitelist || {},
+  enabled: saved.enabled || {},
+  logs: saved.logs || {},
+  punishment: saved.punishment || {},
+  antiBot: saved.antiBot || {},
+  vouches: saved.vouches || {},
+  vouchRoles: saved.vouchRoles || {},
+  jailRoles: saved.jailRoles || {},
+  jailChannels: saved.jailChannels || {},
+  serverWhitelist: Array.isArray(saved.serverWhitelist)
+    ? saved.serverWhitelist.map(String)
+    : []
+};
+
 
   } catch (error) {
     console.error("[ZOMB] Failed to load anti-nuke data:", error);
