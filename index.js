@@ -172,7 +172,7 @@ let antiNukeData = {
   vouchRoles: {},
   jailRoles: {},
   jailChannels: {}
-  serverWhitelist: []
+  serverWhitelist: [1574119118175600640]
 };
 
 function loadAntiNukeData() {
@@ -189,7 +189,7 @@ function loadAntiNukeData() {
         vouchRoles: {},
         jailRoles: {},
         jailChannels: {}
-        serverWhitelist: []
+        
       };
     }
 
