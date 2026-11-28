@@ -4076,6 +4076,37 @@ client.once("clientReady", () => {
 });
 
 // ==========================================
+// ZOMB SERVER AUTHORIZATION
+// ==========================================
+
+async function checkServerAuthorization(guild) {
+  const authorizedServers = antiNukeData.serverWhitelist || [];
+
+  if (authorizedServers.includes(guild.id)) {
+    console.log(`[ZOMB] Authorized server: ${guild.name}`);
+    return;
+  }
+
+  console.log(`[ZOMB] Unauthorized server: ${guild.name} — Leaving.`);
+
+  await guild.leave().catch(error => {
+    console.error("[ZOMB] Could not leave unauthorized server:", error);
+  });
+}
+
+// CHECK NEW SERVERS
+client.on("guildCreate", async guild => {
+  await checkServerAuthorization(guild);
+});
+
+// CHECK SERVERS WHEN BOT STARTS
+client.once("clientReady", async () => {
+  for (const guild of client.guilds.cache.values()) {
+    await checkServerAuthorization(guild);
+  }
+});
+
+// ==========================================
 // START ZOMB
 // ==========================================
 
