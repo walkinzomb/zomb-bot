@@ -175,6 +175,7 @@ let antiNukeData = {
   serverWhitelist: ["1574119118175600640"]
 };
 
+
 function loadAntiNukeData() {
   try {
     if (!fs.existsSync(DATA_FILE)) {
@@ -188,30 +189,28 @@ function loadAntiNukeData() {
         vouches: {},
         vouchRoles: {},
         jailRoles: {},
-        jailChannels: {}
-        
+        jailChannels: {},
+        serverWhitelist: ["1574119118175600640"]
       };
     }
 
     const saved = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
 
-   
-return {
-  trusted: saved.trusted || {},
-  whitelist: saved.whitelist || {},
-  enabled: saved.enabled || {},
-  logs: saved.logs || {},
-  punishment: saved.punishment || {},
-  antiBot: saved.antiBot || {},
-  vouches: saved.vouches || {},
-  vouchRoles: saved.vouchRoles || {},
-  jailRoles: saved.jailRoles || {},
-  jailChannels: saved.jailChannels || {},
-  serverWhitelist: Array.isArray(saved.serverWhitelist)
-    ? saved.serverWhitelist.map(String)
-    : []
-};
-
+    return {
+      trusted: saved.trusted || {},
+      whitelist: saved.whitelist || {},
+      enabled: saved.enabled || {},
+      logs: saved.logs || {},
+      punishment: saved.punishment || {},
+      antiBot: saved.antiBot || {},
+      vouches: saved.vouches || {},
+      vouchRoles: saved.vouchRoles || {},
+      jailRoles: saved.jailRoles || {},
+      jailChannels: saved.jailChannels || {},
+      serverWhitelist: Array.isArray(saved.serverWhitelist)
+        ? saved.serverWhitelist.map(String)
+        : ["1574119118175600640"]
+    };
 
   } catch (error) {
     console.error("[ZOMB] Failed to load anti-nuke data:", error);
@@ -225,11 +224,12 @@ return {
       vouches: {},
       vouchRoles: {},
       jailRoles: {},
-      jailChannels: {}
-      serverWhitelist: []
+      jailChannels: {},
+      serverWhitelist: ["1574119118175600640"]
     };
   }
 }
+
 
 function saveAntiNukeData() {
   try {
