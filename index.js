@@ -3638,7 +3638,17 @@ if (command === "~jail" || command === "~unjail") {
 
   const whitelist = antiNukeData.whitelist[guildId];
 
-  if (action === "whitelist") {
+ if (action === "whitelist") {
+
+  // BOT OWNER ONLY
+  const BOT_OWNER_ID = "PUT_YOUR_DISCORD_USER_ID_HERE";
+
+  if (message.author.id !== BOT_OWNER_ID) {
+    return message.reply(
+      "Only the ZOMB bot owner can manage the whitelist."
+    );
+  }
+
     const setting = (args[2] || "").toLowerCase();
 
     // SERVER WHITELIST
@@ -3718,19 +3728,21 @@ if (command === "~jail" || command === "~unjail") {
 
       return message.reply(
         
+
 return message.reply(
   "**ZOMB WHITELIST COMMANDS**\n\n" +
 
-  "**MEMBER WHITELIST (Owners Only)**\n" +
-  "`~an whitelist add @user` — Whitelist a member\n" +
+  "**MEMBER WHITELIST (Bot Owner Only)**\n" +
+  "`~an whitelist add @user` — Add a member\n" +
   "`~an whitelist remove @user` — Remove a member\n" +
-  "`~an whitelist list` — View whitelisted members\n\n" +
+  "`~an whitelist list` — View members\n\n" +
 
-  "**SERVER WHITELIST (Owners Only)**\n" +
+  "**SERVER WHITELIST (Bot Owner Only)**\n" +
   "`~an whitelist server SERVER_ID` — Authorize a server\n" +
-  "`~an whitelist server remove SERVER_ID` — Remove server authorization\n" +
+  "`~an whitelist server remove SERVER_ID` — Remove authorization\n" +
   "`~an whitelist server list` — View authorized servers"
 );
+
 
     }
 
