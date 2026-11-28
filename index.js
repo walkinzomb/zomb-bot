@@ -4101,6 +4101,7 @@ return message.reply(
 
     "**ZOMB AFK COMMANDS**\n\n" +
     "`~afk [reason]` — Set your AFK status\n" +
+"`~a [reason]` — AFK command alias\n" +
     "Automatic AFK notice when someone mentions you\n\n" +
 
     "**ZOMB SNIPE COMMANDS**\n\n" +
