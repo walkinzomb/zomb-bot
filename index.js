@@ -3290,8 +3290,13 @@ if (
         lastMessageId = messages.last().id;
 
         const botMessages = messages.filter(
-          msg => msg.author.bot && msg.id !== message.id
-        );
+  msg =>
+    (
+      msg.author.bot ||
+      msg.content.trim().startsWith("~")
+    ) &&
+    msg.id !== message.id
+);
 
         if (botMessages.size > 0) {
           const deleted = await message.channel.bulkDelete(botMessages, true);
