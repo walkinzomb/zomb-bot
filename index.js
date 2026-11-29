@@ -2351,77 +2351,119 @@ if (message.guild) {
 
 
   
+
 // ==========================================
-// ZOMB TICKET ROLE SETTINGS
+// ZOMB TICKET COMMANDS
 // ==========================================
 
-if (command === "~ticket" && (args[1] || "").toLowerCase() === "role") {
+if (command === "~ticket") {
+  const action = (args[1] || "").toLowerCase();
+  const guildId = message.guild.id;
+
+  // ADMIN PERMISSION CHECK
   if (!message.member.permissions.has(
     PermissionsBitField.Flags.Administrator
   )) {
-    return message.reply("You need Administrator permission to manage ticket roles.");
-  }
-
-  const guildId = message.guild.id;
-  const action = (args[2] || "").toLowerCase();
-  const role = message.mentions.roles.first();
-
-  if (!ticketData[guildId]) {
-    ticketData[guildId] = {
-      staffRoles: []
-    };
-  }
-
-  if (!Array.isArray(ticketData[guildId].staffRoles)) {
-    ticketData[guildId].staffRoles = [];
-  }
-
-  if (!role) {
     return message.reply(
-      "Usage: `~ticket role @role` or `~ticket role remove @role`"
+      "You need Administrator permission to manage the ticket system."
     );
   }
 
-  // REMOVE ROLE
-  if (action === "remove") {
-    if (!ticketData[guildId].staffRoles.includes(role.id)) {
-      return message.reply("That role does not have ticket access.");
+  // TICKET PANEL SETUP
+  if (action === "setup") {
+    const ticketEmbed = new EmbedBuilder()
+      .setColor(0x2b2d31)
+      .setTitle("ZOMB SUPPORT")
+      .setDescription(
+        "Need assistance? Click the button below to open a private support ticket.\n\nOur staff team will assist you as soon as possible."
+      )
+      .setFooter({ text: "ZOMB Ticket System" });
+
+    const ticketButton = new ButtonBuilder()
+      .setCustomId("zomb_ticket_create")
+      .setLabel("Create Ticket")
+      .setStyle(ButtonStyle.Primary);
+
+    const ticketRow = new ActionRowBuilder()
+      .addComponents(ticketButton);
+
+    await message.channel.send({
+      embeds: [ticketEmbed],
+      components: [ticketRow]
+    });
+
+    return message.reply("The ZOMB ticket panel has been created.");
+  }
+
+  // TICKET ROLE SETTINGS
+  if (action === "role") {
+    const roleAction = (args[2] || "").toLowerCase();
+    const role = message.mentions.roles.first();
+
+    if (!ticketData[guildId]) {
+      ticketData[guildId] = {
+        staffRoles: []
+      };
     }
 
-    ticketData[guildId].staffRoles =
-      ticketData[guildId].staffRoles.filter(id => id !== role.id);
+    if (!Array.isArray(ticketData[guildId].staffRoles)) {
+      ticketData[guildId].staffRoles = [];
+    }
 
-    saveTicketData();
+    if (!role) {
+      return message.reply(
+        "Usage: `~ticket role @role` or `~ticket role remove @role`"
+      );
+    }
+
+    // REMOVE ROLE
+    if (roleAction === "remove") {
+      if (!ticketData[guildId].staffRoles.includes(role.id)) {
+        return message.reply("That role does not have ticket access.");
+      }
+
+      ticketData[guildId].staffRoles =
+        ticketData[guildId].staffRoles.filter(id => id !== role.id);
+
+      if (!saveTicketData()) {
+        return message.reply("Could not save the ticket role settings.");
+      }
+
+      return message.reply(
+        `Removed ${role} from the ticket access roles.`
+      );
+    }
+
+    // ADD ROLE
+    if (roleAction) {
+      return message.reply(
+        "Usage: `~ticket role @role` or `~ticket role remove @role`"
+      );
+    }
+
+    if (ticketData[guildId].staffRoles.includes(role.id)) {
+      return message.reply("That role already has ticket access.");
+    }
+
+    ticketData[guildId].staffRoles.push(role.id);
+
+    if (!saveTicketData()) {
+      ticketData[guildId].staffRoles =
+        ticketData[guildId].staffRoles.filter(id => id !== role.id);
+
+      return message.reply("Could not save the ticket role settings.");
+    }
 
     return message.reply(
-      `Removed ${role} from the ticket access roles.`
+      `${role} can now view and access ZOMB tickets.`
     );
-  }
-
-  // ADD ROLE
-  if (action && action !== "remove") {
-    return message.reply(
-      "Usage: `~ticket role @role` or `~ticket role remove @role`"
-    );
-  }
-
-  if (ticketData[guildId].staffRoles.includes(role.id)) {
-    return message.reply("That role already has ticket access.");
-  }
-
-  ticketData[guildId].staffRoles.push(role.id);
-
-  if (!saveTicketData()) {
-    ticketData[guildId].staffRoles =
-      ticketData[guildId].staffRoles.filter(id => id !== role.id);
-
-    return message.reply("Could not save the ticket role settings. Try again.");
   }
 
   return message.reply(
-    `${role} can now view and access ZOMB tickets.`
+    "Ticket commands: `~ticket setup`, `~ticket role @role`, `~ticket role remove @role`"
   );
 }
+
 
 
 // ==========================================
