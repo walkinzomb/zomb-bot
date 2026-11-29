@@ -2024,15 +2024,13 @@ if (
     });
 
   } catch (error) {
-    console.error("[ZOMB TICKET CREATE ERROR]", {
-      message: error.message,
-      code: error.code,
-      status: error.status,
-      details: error.rawError
-    });
+    console.error(
+      "[ZOMB TICKET CREATE ERROR]",
+      JSON.stringify(error.rawError || error, null, 2)
+    );
 
     return interaction.editReply({
-      content: `Ticket creation failed. Error code: ${error.code || "Unknown"}.`
+      content: "Ticket creation failed. Check Railway logs for the exact error."
     });
   }
 }
