@@ -3136,9 +3136,11 @@ if (
         if (messages.size < 100) break;
       }
 
-      const confirmation = await message.channel.send(
-        `Successfully cleared **${deletedCount} bot messages**.`
-      );
+     await message.delete().catch(() => {});
+
+const confirmation = await message.channel.send(
+  `Successfully cleared **${deletedCount} bot messages**.`
+);
 
       setTimeout(() => {
         confirmation.delete().catch(() => {});
