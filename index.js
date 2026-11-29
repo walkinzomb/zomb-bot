@@ -2228,9 +2228,9 @@ if (
       return message.reply("Could not save the autoresponder.");
     }
 
-    return message.reply(
-      `Autoresponder **${trigger}** has been added.\nMode: **${strict ? "Strict" : "Non-strict"}**`
-    );
+   return originalMessageReply(
+  `Autoresponder ${trigger} has been added. Mode: ${strict ? "Strict" : "Non-strict"}.`
+);
   }
 
 
