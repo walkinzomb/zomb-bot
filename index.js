@@ -2232,10 +2232,42 @@ client.on("messageCreate", async message => {
 
   if (!message.guild || message.author.bot) return;
 recordMessageStat(message);
+
   
 let args = message.content.trim().split(/\s+/);
 let command = args[0].toLowerCase();
 
+// ==========================================
+// ZOMB MEMBER STATS COMMAND
+// ==========================================
+
+if (
+  command === "~stats" ||
+  command === "~su"
+) {
+  const target =
+    message.mentions.members.first() || message.member;
+
+  const stats = getMemberStats(
+    message.guild.id,
+    target.id
+  );
+
+  const image = createZombDashboard(
+    message.guild,
+    target,
+    stats
+  );
+
+  const attachment = new AttachmentBuilder(
+    image,
+    { name: "zomb-stats.png" }
+  );
+
+  return message.reply({
+    files: [attachment]
+  });
+}
 
 // ==========================================
 // ZOMB MEMBER HISTORY
