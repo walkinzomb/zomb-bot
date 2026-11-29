@@ -2016,15 +2016,22 @@ if (!category) {
     });
 
     await ticketChannel.send({
-      content:
-        `**ZOMB SUPPORT TICKET**\n\n` +
-        `Welcome <@${interaction.user.id}>.\n` +
-        `Please describe your issue. Staff will assist you shortly.`
-    });
+  content:
+    `**your ticket has been created**\n\n` +
+    `Welcome <@${interaction.user.id}>.\n` +
+    `Please describe your issue. Staff will assist you shortly.`,
 
-    return interaction.editReply({
-      content: `Your ticket has been created: ${ticketChannel}`
-    });
+  components: [
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId("zomb_ticket_close")
+        .setLabel("Close Ticket")
+        .setStyle(ButtonStyle.Danger)
+    )
+  ]
+});
+
+    return interaction.deleteReply();
 
   } catch (error) {
     console.error(
