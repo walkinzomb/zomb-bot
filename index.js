@@ -2257,9 +2257,9 @@ if (returningAfk) {
 // ==========================================
 
 if (command === "~alias") {
-  if (!message.member.permissions.has(
-    PermissionsBitField.Flags.Administrator
-  )) {
+  if (!hasCommandPermission(
+  PermissionsBitField.Flags.ManageRoles
+)) {
     return message.reply("You need Administrator permission to manage aliases.");
   }
 
@@ -2379,9 +2379,9 @@ if (command === "~ticket") {
   const guildId = message.guild.id;
 
   // ADMIN PERMISSION CHECK
-  if (!message.member.permissions.has(
-    PermissionsBitField.Flags.Administrator
-  )) {
+if (!hasCommandPermission(
+  PermissionsBitField.Flags.ManageChannels
+)) {
     return message.reply(
       "You need Administrator permission to manage the ticket system."
     );
@@ -2526,7 +2526,7 @@ if (
   // ROLE PERMISSIONS
   // ==========================================
 
-  if (!message.member.permissions.has(PermissionsBitField.Flags.ManageRoles)) {
+  if (!hasCommandPermission(PermissionsBitField.Flags.ManageRoles)) {
     return message.reply("You need Manage Roles permission to use this command.");
   }
 
@@ -2886,7 +2886,9 @@ if (command === "~snipe" || command === "~s" || command === "~cs") {
     (command === "~snipe" && args[1]?.toLowerCase() === "clear" && args[2]?.toLowerCase() === "all") ||
     (command === "~cs" && args[1]?.toLowerCase() === "all")
   ) {
-    if (!message.member.permissions.has(PermissionsBitField.Flags.Administrator)) {
+   if (!hasCommandPermission(
+  PermissionsBitField.Flags.ManageMessages
+)) {
       return message.reply("❌ You need Administrator permission to clear all server snipes.");
     }
 
@@ -3111,7 +3113,7 @@ if (command === "~tictactoe" || command === "~ttt") {
     command === "~unlock" ||
     command === "~ul"
   ) {
-    if (!message.member.permissions.has(
+    if (!hasCommandPermission(
       PermissionsBitField.Flags.ManageChannels
     )) {
       return message.reply(
@@ -3179,9 +3181,9 @@ if (
   command === "~c" ||
   command === "~purge"
 ) {
-  if (!message.member.permissions.has(
-    PermissionsBitField.Flags.ManageMessages
-  )) {
+  if (!hasCommandPermission(
+  PermissionsBitField.Flags.ManageMessages
+)) {
     return message.reply("You need Manage Messages permission to use this command.");
   }
 
@@ -3288,7 +3290,7 @@ if (
   command === "~foreverban"
 ) {
   if (
-    !message.member.permissions.has(
+    !hasCommandPermission(
       PermissionsBitField.Flags.BanMembers
     )
   ) {
@@ -3386,7 +3388,7 @@ if (
 
 if (command === "~unban") {
   if (
-    !message.member.permissions.has(
+    hasCommandPermission(
       PermissionsBitField.Flags.BanMembers
     )
   ) {
@@ -3426,7 +3428,7 @@ if (command === "~unban") {
 
 if (command === "~kick") {
   if (
-    !message.member.permissions.has(
+    !hasCommandPermission(
       PermissionsBitField.Flags.KickMembers
     )
   ) {
@@ -3486,7 +3488,7 @@ if (command === "~kick") {
 
 if (command === "~mute" || command === "~timeout") {
   if (
-    !message.member.permissions.has(
+    !hasCommandPermission(
       PermissionsBitField.Flags.ModerateMembers
     )
   ) {
@@ -3569,7 +3571,7 @@ if (command === "~mute" || command === "~timeout") {
 
 if (command === "~unmute") {
   if (
-    !message.member.permissions.has(
+    !hasCommandPermission(
       PermissionsBitField.Flags.ModerateMembers
     )
   ) {
@@ -3620,7 +3622,7 @@ if (command === "~unmute") {
 
 if (command === "~jail" || command === "~unjail") {
   if (
-    !message.member.permissions.has(
+    !hasCommandPermission(
       PermissionsBitField.Flags.ManageRoles
     )
   ) {
