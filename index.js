@@ -95,6 +95,7 @@ const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildVoiceStates,
     GatewayIntentBits.GuildModeration,
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.GuildMessageReactions,
@@ -2170,6 +2171,32 @@ client.on("messageCreate", async message => {
   
 let args = message.content.trim().split(/\s+/);
 let command = args[0].toLowerCase();
+// ==========================================
+// MEMBER COUNT
+// ==========================================
+
+if (
+  command === "~membercount" ||
+  command === "~mc"
+) {
+  const members = message.guild.memberCount;
+
+  const vcCount = message.guild.voiceStates.cache.filter(
+    state =>
+      state.channelId &&
+      state.member &&
+      !state.member.user.bot
+  ).size;
+
+  return message.reply({
+    embeds: [
+      zombEmbed(
+        "MEMBER COUNT",
+        `**members:** ${members}\n**vc count:** ${vcCount}`
+      )
+    ]
+  });
+}
 // ==========================================
 // ZOMB SERVER OWNER PERMISSION BYPASS
 // ==========================================
