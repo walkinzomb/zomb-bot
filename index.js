@@ -6485,17 +6485,81 @@ client.on("guildMemberRemove", async member => {
   );
 });
 
+
+// ==========================================
+// ZOMB MEMBER HISTORY STORAGE
+// ==========================================
+
+const MEMBER_HISTORY_FILE =
+  process.env.MEMBER_HISTORY_FILE ||
+  path.join("/data", "member-history.json");
+
+function loadMemberHistory() {
+  try {
+    return JSON.parse(
+      fs.readFileSync(MEMBER_HISTORY_FILE, "utf8")
+    );
+  } catch {
+    return {};
+  }
+}
+
+let memberHistory = loadMemberHistory();
+
+function saveMemberHistory() {
+  try {
+    fs.mkdirSync(path.dirname(MEMBER_HISTORY_FILE), {
+      recursive: true
+    });
+
+    fs.writeFileSync(
+      MEMBER_HISTORY_FILE,
+      JSON.stringify(memberHistory, null, 2)
+    );
+  } catch (error) {
+    console.error("[ZOMB HISTORY SAVE ERROR]", error);
+  }
+}
+
+function recordMemberHistory(guildId, memberId, entry) {
+  const key = `${guildId}:${memberId}`;
+
+  if (!memberHistory[key]) {
+    memberHistory[key] = [];
+  }
+
+  memberHistory[key].push({
+    ...entry,
+    timestamp: Date.now()
+  });
+
+  // Keep the latest 30 events per member.
+  memberHistory[key] = memberHistory[key].slice(-30);
+
+  saveMemberHistory();
+}
+
+
 // ==========================================
 // MEMBER UPDATE LOGGING
 // ==========================================
 
 client.on("guildMemberUpdate", async (oldMember, newMember) => {
   const changes = [];
+  const historyEntries = [];
 
   if (oldMember.nickname !== newMember.nickname) {
+    const oldName = oldMember.nickname || "None";
+    const newName = newMember.nickname || "None";
+
     changes.push(
-      `**Nickname:** ${oldMember.nickname || "None"} → ${newMember.nickname || "None"}`
+      `**Nickname:** ${oldName} → ${newName}`
     );
+
+    historyEntries.push({
+      type: "Nickname Changed",
+      details: `${oldName} → ${newName}`
+    });
   }
 
   const oldRoles = new Set(oldMember.roles.cache.map(role => role.id));
@@ -6504,10 +6568,37 @@ client.on("guildMemberUpdate", async (oldMember, newMember) => {
   const added = [...newRoles].filter(id => !oldRoles.has(id));
   const removed = [...oldRoles].filter(id => !newRoles.has(id));
 
-  for (const id of added) changes.push(`**Role Added:** <@&${id}>`);
-  for (const id of removed) changes.push(`**Role Removed:** <@&${id}>`);
+  for (const id of added) {
+    const role = newMember.guild.roles.cache.get(id);
+
+    changes.push(`**Role Added:** <@&${id}>`);
+
+    historyEntries.push({
+      type: "Role Added",
+      details: role ? role.name : id
+    });
+  }
+
+  for (const id of removed) {
+    const role = oldMember.guild.roles.cache.get(id);
+
+    changes.push(`**Role Removed:** ${role ? role.name : id}`);
+
+    historyEntries.push({
+      type: "Role Removed",
+      details: role ? role.name : id
+    });
+  }
 
   if (changes.length === 0) return;
+
+  for (const entry of historyEntries) {
+    recordMemberHistory(
+      newMember.guild.id,
+      newMember.id,
+      entry
+    );
+  }
 
   await sendServerLog(
     newMember.guild,
@@ -6516,6 +6607,7 @@ client.on("guildMemberUpdate", async (oldMember, newMember) => {
     `**Member:** ${newMember.user.tag} (${newMember.id})\n${changes.join("\n")}`
   );
 });
+
 
 // ==========================================
 // CHANNEL LOGGING
