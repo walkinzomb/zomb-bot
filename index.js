@@ -20,7 +20,7 @@ const {
   StringSelectMenuBuilder
 } = require("discord.js");
 
-const { createCanvas } = require("@napi-rs/canvas");
+const { createCanvas, GlobalFonts } = require("@napi-rs/canvas");
 // ==========================================
 // ZOMB DASHBOARD IMAGE RENDERER
 // ==========================================
