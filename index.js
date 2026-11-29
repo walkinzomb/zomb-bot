@@ -1617,6 +1617,12 @@ return interaction.update({
     const isZombOwner =
   interaction.user.id === ZOMB_OWNER_ID;
 
+const isZombOwner =
+  interaction.user.id === ZOMB_OWNER_ID;
+
+const isServerOwner =
+  interaction.user.id === interaction.guild.ownerId;
+
 if (
   !botMember.permissions.has(
     PermissionsBitField.Flags.ManageRoles
@@ -1625,6 +1631,7 @@ if (
   !role.editable ||
   (
     !isZombOwner &&
+    !isServerOwner &&
     role.position >= voucherMember.roles.highest.position
   )
 ) {
