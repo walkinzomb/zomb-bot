@@ -2627,11 +2627,14 @@ if (
       return message.reply("I couldn't find one matching role.");
     }
 
-    if (role.managed || role.position >= message.member.roles.highest.position ||
-        role.position >= botMember.roles.highest.position) {
-      return message.reply("You cannot manage that role.");
-    }
-
+   if (
+  role.managed ||
+  (!isServerOwner &&
+    role.position >= message.member.roles.highest.position) ||
+  role.position >= botMember.roles.highest.position
+) {
+  return message.reply("You cannot manage that role.");
+}
     const color = colorNames[colorValue.toLowerCase()] || colorValue;
 
     if (!/^#?[0-9a-fA-F]{6}$/.test(color)) {
@@ -2669,7 +2672,8 @@ if (
       return message.reply("I couldn't find that role.");
     }
 
-    if (role.managed || role.position >= message.member.roles.highest.position ||
+    if (role.managed || (!isServerOwner &&
+  role.position >= message.member.roles.highest.position) ||
         role.position >= botMember.roles.highest.position) {
       return message.reply("You cannot manage that role.");
     }
@@ -2724,7 +2728,8 @@ if (
       return message.reply("I couldn't find that role.");
     }
 
-    if (role.managed || role.position >= message.member.roles.highest.position ||
+    if (role.managed || (!isServerOwner &&
+  role.position >= message.member.roles.highest.position) ||
         role.position >= botMember.roles.highest.position) {
       return message.reply("You cannot delete that role.");
     }
@@ -2856,7 +2861,8 @@ if (
   if (
     role.id === message.guild.id ||
     role.managed ||
-    role.position >= message.member.roles.highest.position ||
+    (!isServerOwner &&
+  role.position >= message.member.roles.highest.position) ||
     role.position >= botMember.roles.highest.position
   ) {
     return message.reply("You cannot manage that role.");
@@ -3713,7 +3719,8 @@ if (command === "~jail" || command === "~unjail") {
 
     if (
       jailRole.managed ||
-      jailRole.position >= message.member.roles.highest.position ||
+      jail(!isServerOwner &&
+  role.position >= message.member.roles.highest.position) ||
       jailRole.position >= botMember.roles.highest.position ||
       !jailRole.editable
     ) {
