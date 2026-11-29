@@ -2024,10 +2024,15 @@ if (
     });
 
   } catch (error) {
-    console.error("[ZOMB TICKET CREATE ERROR]", error);
+    console.error("[ZOMB TICKET CREATE ERROR]", {
+      message: error.message,
+      code: error.code,
+      status: error.status,
+      details: error.rawError
+    });
 
     return interaction.editReply({
-      content: "ZOMB could not create your ticket. Please check its channel permissions."
+      content: `Ticket creation failed. Error code: ${error.code || "Unknown"}.`
     });
   }
 }
