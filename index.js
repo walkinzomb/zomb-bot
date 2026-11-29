@@ -2389,7 +2389,7 @@ if (message.guild) {
 
 if (command === "~ticket") {
   const ticketAction = (args[1] || "").toLowerCase();
-  const guildId = message.guild.id;
+  const TicketGuildId = message.guild.id;
 
   // ADMIN PERMISSION CHECK
 if (!hasCommandPermission(
