@@ -2423,8 +2423,7 @@ if (!hasCommandPermission(
       components: [ticketRow]
     });
 
-    return message.reply("The ZOMB ticket panel has been created.");
-  }
+    return;
 
   // TICKET ROLE SETTINGS
   if (action === "role") {
