@@ -2138,6 +2138,148 @@ for (const [trigger, data] of Object.entries(guildAutoresponders)) {
     return originalMessageReply(data.response);
   }
 }
+
+// ==========================================
+// ZOMB LOG CHANNEL SETUP
+// ==========================================
+
+if (
+  command === "~logs" &&
+  (args[1] || "").toLowerCase() === "setup"
+) {
+  if (!hasCommandPermission(
+    PermissionsBitField.Flags.ManageGuild
+  )) {
+    return message.reply("You need Manage Server permission to set up logs.");
+  }
+
+  const guild = message.guild;
+  const guildId = guild.id;
+
+  await guild.roles.fetch();
+
+  const botMember = guild.members.me;
+
+  if (!botMember?.permissions.has(
+    PermissionsBitField.Flags.ManageChannels
+  )) {
+    return message.reply("ZOMB needs the Manage Channels permission.");
+  }
+
+  const logNames = [
+    "messages",
+    "voice",
+    "members",
+    "channels",
+    "moderation",
+    "roles"
+  ];
+
+  try {
+    serverLogs[guildId] ||= {};
+
+    const overwrites = [
+      {
+        id: guild.roles.everyone.id,
+        deny: [PermissionsBitField.Flags.ViewChannel]
+      },
+      {
+        id: guild.ownerId,
+        allow: [
+          PermissionsBitField.Flags.ViewChannel,
+          PermissionsBitField.Flags.ReadMessageHistory
+        ]
+      },
+      {
+        id: client.user.id,
+        allow: [
+          PermissionsBitField.Flags.ViewChannel,
+          PermissionsBitField.Flags.SendMessages,
+          PermissionsBitField.Flags.EmbedLinks,
+          PermissionsBitField.Flags.ReadMessageHistory
+        ]
+      }
+    ];
+
+    // Allow Administrator and Manage Server roles.
+    for (const role of guild.roles.cache.values()) {
+      if (
+        role.id !== guild.roles.everyone.id &&
+        (
+          role.permissions.has(PermissionsBitField.Flags.Administrator) ||
+          role.permissions.has(PermissionsBitField.Flags.ManageGuild)
+        )
+      ) {
+        overwrites.push({
+          id: role.id,
+          allow: [
+            PermissionsBitField.Flags.ViewChannel,
+            PermissionsBitField.Flags.ReadMessageHistory
+          ]
+        });
+      }
+    }
+
+    // Find or create the log category.
+    let category = guild.channels.cache.find(
+      channel =>
+        channel.name === "ZOMB LOGS" &&
+        channel.type === ChannelType.GuildCategory
+    );
+
+    if (!category) {
+      category = await guild.channels.create({
+        name: "ZOMB LOGS",
+        type: ChannelType.GuildCategory,
+        permissionOverwrites: overwrites
+      });
+    }
+
+    serverLogs[guildId].categoryId = category.id;
+    serverLogs[guildId].channels ||= {};
+
+    // Create or reuse each log channel.
+    for (const name of logNames) {
+      let channel = guild.channels.cache.get(
+        serverLogs[guildId].channels[name]
+      );
+
+      if (!channel) {
+        channel = guild.channels.cache.find(
+          existing =>
+            existing.name === name &&
+            existing.parentId === category.id &&
+            existing.type === ChannelType.GuildText
+        );
+      }
+
+      if (!channel) {
+        channel = await guild.channels.create({
+          name,
+          type: ChannelType.GuildText,
+          parent: category.id
+        });
+      }
+
+      serverLogs[guildId].channels[name] = channel.id;
+    }
+
+    if (!saveServerLogs()) {
+      return message.reply("The log channels were created, but ZOMB could not save their configuration.");
+    }
+
+    return message.reply(
+      "ZOMB logging channels have been set up successfully."
+    );
+
+  } catch (error) {
+    console.error("[ZOMB LOG SETUP ERROR]", error);
+    return message.reply(
+      "ZOMB could not finish setting up the log channels. Check its permissions."
+    );
+  }
+}
+
 // ==========================================
 // ZOMB SERVER OWNER PERMISSION BYPASS
 // ==========================================
@@ -2287,6 +2429,43 @@ if (
   return message.reply(
     "Usage: `~autoresponder add`, `remove`, `list`, `view`, or `reset`."
   );
+}
+
+// ==========================================
+// ZOMB SERVER LOG STORAGE
+// ==========================================
+
+const LOGS_FILE = process.env.LOGS_FILE ||
+  path.join("/data", "server-logs.json");
+
+function loadServerLogs() {
+  try {
+    return JSON.parse(
+      fs.readFileSync(LOGS_FILE, "utf8")
+    );
+  } catch {
+    return {};
+  }
+}
+
+let serverLogs = loadServerLogs();
+
+function saveServerLogs() {
+  try {
+    fs.mkdirSync(path.dirname(LOGS_FILE), {
+      recursive: true
+    });
+
+    fs.writeFileSync(
+      LOGS_FILE,
+      JSON.stringify(serverLogs, null, 2)
+    );
+
+    return true;
+  } catch (error) {
+    console.error("[ZOMB SERVER LOG SAVE ERROR]", error);
+    return false;
+  }
 }
 
 // ==========================================
