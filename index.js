@@ -19,6 +19,8 @@ const {
   StringSelectMenuBuilder
 } = require("discord.js");
 
+const { createCanvas } = require("@napi-rs/canvas");
+
 // ==========================================
 // ZOMB CONFIGURATION
 // ==========================================
