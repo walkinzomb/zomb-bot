@@ -1987,6 +1987,39 @@ client.on("messageDelete", async message => {
 // PREFIX COMMAND HANDLER
 // ==========================================
 
+const LOGS_FILE = process.env.LOGS_FILE ||
+  path.join("/data", "server-logs.json");
+
+function loadServerLogs() {
+  try {
+    return JSON.parse(
+      fs.readFileSync(LOGS_FILE, "utf8")
+    );
+  } catch {
+    return {};
+  }
+}
+
+let serverLogs = loadServerLogs();
+
+function saveServerLogs() {
+  try {
+    fs.mkdirSync(path.dirname(LOGS_FILE), {
+      recursive: true
+    });
+
+    fs.writeFileSync(
+      LOGS_FILE,
+      JSON.stringify(serverLogs, null, 2)
+    );
+
+    return true;
+  } catch (error) {
+    console.error("[ZOMB SERVER LOG SAVE ERROR]", error);
+    return false;
+  }
+}
+
 client.on("messageCreate", async message => {
   // Convert all plain-text prefix replies into embeds.
   const originalMessageReply = message.reply.bind(message);
@@ -2448,38 +2481,7 @@ if (
 // ZOMB SERVER LOG STORAGE
 // ==========================================
 
-const LOGS_FILE = process.env.LOGS_FILE ||
-  path.join("/data", "server-logs.json");
 
-function loadServerLogs() {
-  try {
-    return JSON.parse(
-      fs.readFileSync(LOGS_FILE, "utf8")
-    );
-  } catch {
-    return {};
-  }
-}
-
-let serverLogs = loadServerLogs();
-
-function saveServerLogs() {
-  try {
-    fs.mkdirSync(path.dirname(LOGS_FILE), {
-      recursive: true
-    });
-
-    fs.writeFileSync(
-      LOGS_FILE,
-      JSON.stringify(serverLogs, null, 2)
-    );
-
-    return true;
-  } catch (error) {
-    console.error("[ZOMB SERVER LOG SAVE ERROR]", error);
-    return false;
-  }
-}
 
 // ==========================================
 // ZOMB AFK SYSTEM
