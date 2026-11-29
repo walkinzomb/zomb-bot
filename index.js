@@ -6477,32 +6477,101 @@ client.on("messageDeleteBulk", async (messages, channel) => {
   );
 });
 
+
 // ==========================================
-// VOICE LOGGING
+// ZOMB VOICE STATISTICS + LOGGING
 // ==========================================
+
+const activeVoiceSessions = new Map();
+
+function startVoiceSession(member, channel) {
+  const key = `${member.guild.id}:${member.id}`;
+
+  activeVoiceSessions.set(key, {
+    startedAt: Date.now(),
+    channelId: channel.id
+  });
+}
+
+function endVoiceSession(member) {
+  const key = `${member.guild.id}:${member.id}`;
+  const session = activeVoiceSessions.get(key);
+
+  if (!session) return;
+
+  const seconds = Math.floor(
+    (Date.now() - session.startedAt) / 1000
+  );
+
+  activeVoiceSessions.delete(key);
+
+  if (seconds <= 0) return;
+
+  const stats = getMemberStats(
+    member.guild.id,
+    member.id
+  );
+
+  const day = new Date().toISOString().slice(0, 10);
+
+  stats.voiceSeconds += seconds;
+
+  if (!stats.daily[day]) {
+    stats.daily[day] = {
+      messages: 0,
+      voiceSeconds: 0
+    };
+  }
+
+  stats.daily[day].voiceSeconds += seconds;
+
+  stats.voiceChannels[session.channelId] =
+    (stats.voiceChannels[session.channelId] || 0) + seconds;
+
+  saveStats();
+}
 
 client.on("voiceStateUpdate", async (oldState, newState) => {
   const member = newState.member || oldState.member;
+
   if (!member || member.user.bot) return;
 
   const oldChannel = oldState.channel;
   const newChannel = newState.channel;
 
+  // Joined a voice channel
   if (!oldChannel && newChannel) {
+    startVoiceSession(member, newChannel);
+
     await sendServerLog(
       newState.guild,
       "voice",
       "Voice Channel Joined",
       `**Member:** ${member.user.tag} (${member.id})\n**Channel:** ${newChannel}`
     );
-  } else if (oldChannel && !newChannel) {
+  }
+
+  // Left a voice channel
+  else if (oldChannel && !newChannel) {
+    endVoiceSession(member);
+
     await sendServerLog(
       oldState.guild,
       "voice",
       "Voice Channel Left",
       `**Member:** ${member.user.tag} (${member.id})\n**Channel:** ${oldChannel}`
     );
-  } else if (oldChannel && newChannel && oldChannel.id !== newChannel.id) {
+  }
+
+  // Switched voice channels
+  else if (
+    oldChannel &&
+    newChannel &&
+    oldChannel.id !== newChannel.id
+  ) {
+    endVoiceSession(member);
+    startVoiceSession(member, newChannel);
+
     await sendServerLog(
       newState.guild,
       "voice",
@@ -6512,6 +6581,7 @@ client.on("voiceStateUpdate", async (oldState, newState) => {
     );
   }
 });
+
 
 // ==========================================
 // MEMBER JOIN LOGGING
