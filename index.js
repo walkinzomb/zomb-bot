@@ -2255,6 +2255,123 @@ if (command === "~avatar" || command === "~av") {
 }
 
 
+// ==========================================
+// ZOMB SERVER INFO
+// ==========================================
+
+if (command === "~serverinfo" || command === "~si") {
+  const guild = message.guild;
+
+  await guild.members.fetch();
+
+  const owner = await guild.fetchOwner().catch(() => null);
+
+  const totalMembers = guild.memberCount;
+  const botCount = guild.members.cache.filter(
+    member => member.user.bot
+  ).size;
+
+  const humanCount = totalMembers - botCount;
+
+  const textChannels = guild.channels.cache.filter(
+    channel => channel.type === ChannelType.GuildText
+  ).size;
+
+  const voiceChannels = guild.channels.cache.filter(
+    channel => channel.type === ChannelType.GuildVoice
+  ).size;
+
+  const categories = guild.channels.cache.filter(
+    channel => channel.type === ChannelType.GuildCategory
+  ).size;
+
+  const roles = guild.roles.cache.filter(
+    role => role.id !== guild.id
+  ).size;
+
+  const createdAt = Math.floor(
+    guild.createdTimestamp / 1000
+  );
+
+  const verificationLevels = {
+    0: "None",
+    1: "Low",
+    2: "Medium",
+    3: "High",
+    4: "Very High"
+  };
+
+  const embed = new EmbedBuilder()
+    .setColor(0x2B2D31)
+    .setAuthor({
+      name: "ZOMB | SERVER INFORMATION"
+    })
+    .setTitle(guild.name)
+    .setThumbnail(
+      guild.iconURL({ size: 1024 })
+    )
+    .addFields(
+      {
+        name: "Server ID",
+        value: guild.id,
+        inline: false
+      },
+      {
+        name: "Owner",
+        value: owner ? `${owner.user.tag}` : "Unknown",
+        inline: true
+      },
+      {
+        name: "Created",
+        value: `<t:${createdAt}:F>\n<t:${createdAt}:R>`,
+        inline: true
+      },
+      {
+        name: "Members",
+        value: `Total: **${totalMembers}**\nHumans: **${humanCount}**\nBots: **${botCount}**`,
+        inline: true
+      },
+      {
+        name: "Channels",
+        value: `Text: **${textChannels}**\nVoice: **${voiceChannels}**\nCategories: **${categories}**`,
+        inline: true
+      },
+      {
+        name: "Roles",
+        value: `**${roles}**`,
+        inline: true
+      },
+      {
+        name: "Boosts",
+        value: `Count: **${guild.premiumSubscriptionCount ?? 0}**\nLevel: **${guild.premiumTier}**`,
+        inline: true
+      },
+      {
+        name: "Verification Level",
+        value: verificationLevels[guild.verificationLevel] || "Unknown",
+        inline: true
+      }
+    )
+    .setFooter({
+      text: "ZOMB SECURITY"
+    })
+    .setTimestamp();
+
+  const icon = guild.iconURL({
+    extension: "png",
+    size: 4096
+  });
+
+  if (icon) {
+    embed.setImage(icon);
+  }
+
+  return message.reply({
+    embeds: [embed]
+  });
+}
+
+
  // ==========================================
  // ZOMB FORCE NAME TOGGLE
  // ==========================================
