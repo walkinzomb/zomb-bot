@@ -2343,12 +2343,18 @@ if (command === "~st") {
   ctx.font = "17px sans-serif";
 
   topMembers.forEach(([userId, data], index) => {
-    ctx.fillText(
-      `${index + 1}. ${userId}  |  ${data.messages || 0} messages`,
-      50,
-      380 + index * 35
-    );
-  });
+  const member =
+    message.guild.members.cache.get(userId);
+
+  const username =
+    member?.user.username || "Unknown Member";
+
+  ctx.fillText(
+    `${index + 1}. ${username} | ${data.messages || 0} messages`,
+    50,
+    380 + index * 35
+  );
+});
 
   ctx.fillStyle = "#00D9FF";
   ctx.font = "bold 18px sans-serif";
