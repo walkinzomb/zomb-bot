@@ -2903,9 +2903,7 @@ if (
   // VIEW ALL SERVER ROLES
   // ==========================================
 
-  if (command === "~roles") {
-    await message.guild.members.fetch();
-
+ if (command === "~roles") {
     const roles = message.guild.roles.cache
       .filter(role => role.id !== message.guild.id)
       .sort((a, b) => b.position - a.position);
