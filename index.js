@@ -2213,6 +2213,47 @@ if (command === "~userinfo" || command === "~ui") {
 }
 
 
+// ==========================================
+// ZOMB AVATAR
+// ==========================================
+
+if (command === "~avatar" || command === "~av") {
+  const target =
+    message.mentions.users.first() ||
+    (args[1]
+      ? await message.client.users.fetch(args[1]).catch(() => null)
+      : message.author);
+
+  if (!target) {
+    return message.reply("I couldn't find that user.");
+  }
+
+  const avatarURL = target.displayAvatarURL({
+    extension: "png",
+    size: 4096
+  });
+
+  const embed = new EmbedBuilder()
+    .setColor(0x2B2D31)
+    .setAuthor({
+      name: "ZOMB | USER AVATAR"
+    })
+    .setDescription(`**${target.tag}'s avatar**`)
+    .setImage(avatarURL)
+    .addFields({
+      name: "Avatar Links",
+      value: `[PNG](${target.displayAvatarURL({ extension: "png", size: 4096 })}) | [JPG](${target.displayAvatarURL({ extension: "jpg", size: 4096 })}) | [WEBP](${target.displayAvatarURL({ extension: "webp", size: 4096 })})`
+    })
+    .setFooter({
+      text: "ZOMB SECURITY"
+    })
+    .setTimestamp();
+
+  return message.reply({
+    embeds: [embed]
+  });
+}
+
 
  // ==========================================
  // ZOMB FORCE NAME TOGGLE
