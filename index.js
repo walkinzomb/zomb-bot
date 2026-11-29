@@ -2976,6 +2976,8 @@ if (command === "~help") {
         "`~bc amount` — Clear messages\n" +
 "`~c amount` — Clear messages shortcut\n" +
 "`~purge amount` — Purge messages\n" +
+"`~lock` / `~l` — Lock the current channel\n" +
+"`~unlock` / `~ul` — Unlock the current channel\n" +
         "`~jail setup @role` — Configure the jail role\n" +
         "`~jail @user` — Jail a member\n" +
         "`~unjail @user` — Release a member\n\n" +
