@@ -4205,6 +4205,246 @@ if (command === "~jail" || command === "~unjail") {
 
   const action = (args[1] || "").toLowerCase();
   const guildId = message.guild.id;
+  
+  // ==========================================
+  // ZOMB ANTI-NUKE LOGGING SETUP
+  // ==========================================
+
+  if (action === "setup") {
+    const guild = message.guild;
+
+    if (!Array.isArray(antiNukeData.logRoles[guildId])) {
+      antiNukeData.logRoles[guildId] = [];
+    }
+
+    // CHECK FOR EXISTING LOG CHANNEL
+    const existingLog = antiNukeData.logs[guildId]
+      ? await guild.channels.fetch(antiNukeData.logs[guildId]).catch(() => null)
+      : null;
+
+    if (existingLog) {
+      return message.reply(
+        `Anti-Nuke logging is already configured in ${existingLog}.`
+      );
+    }
+
+    try {
+      const botMember = await guild.members.fetchMe();
+
+      const adminRoles = guild.roles.cache
+        .filter(role =>
+          role.permissions.has(PermissionsBitField.Flags.Administrator)
+        )
+        .map(role => ({
+          id: role.id,
+          allow: [
+            "ViewChannel",
+            "SendMessages",
+            "ReadMessageHistory"
+          ]
+        }));
+
+      const staffRoles = antiNukeData.logRoles[guildId].map(roleId => ({
+        id: roleId,
+        allow: [
+          "ViewChannel",
+          "SendMessages",
+          "ReadMessageHistory"
+        ]
+      }));
+
+      const category = await guild.channels.create({
+        name: "ANTI-NUKE",
+        type: 4,
+        permissionOverwrites: [
+          {
+            id: guild.id,
+            deny: ["ViewChannel"]
+          },
+          {
+            id: botMember.id,
+            allow: [
+              "ViewChannel",
+              "SendMessages",
+              "ReadMessageHistory",
+              "ManageChannels",
+              "ManageMessages"
+            ]
+          },
+          ...adminRoles,
+          ...staffRoles
+        ]
+      });
+
+      const logChannel = await guild.channels.create({
+        name: "anti-nuke-logs",
+        type: 0,
+        parent: category.id
+      });
+
+      antiNukeData.logCategories[guildId] = category.id;
+      antiNukeData.logs[guildId] = logChannel.id;
+
+      if (!saveAntiNukeData()) {
+        await category.delete().catch(() => {});
+        delete antiNukeData.logCategories[guildId];
+        delete antiNukeData.logs[guildId];
+
+        return message.reply(
+          "ZOMB created the channels but could not save the logging configuration."
+        );
+      }
+
+      const sent = await sendAntiNukeLog(
+        guild,
+        "LOGGING TEST",
+        "ZOMB successfully configured the Anti-Nuke security log system."
+      );
+
+      if (!sent) {
+        return message.reply(
+          `The Anti-Nuke category and ${logChannel} were created, but ZOMB could not send the test log. Check its permissions.`
+        );
+      }
+
+      return message.reply(
+        `Anti-Nuke logging has been configured successfully.\n\nCategory: ${category.name}\nLog channel: ${logChannel}`
+      );
+
+    } catch (error) {
+      console.error("[ZOMB ANTI-NUKE SETUP ERROR]", error);
+
+      return message.reply(
+        "ZOMB could not complete Anti-Nuke setup. Check its server permissions."
+      );
+    }
+  }
+
+  // ==========================================
+  // ZOMB ANTI-NUKE LOG ROLES
+  // ==========================================
+
+  if (action === "logrole") {
+    const roleAction = (args[2] || "").toLowerCase();
+
+    const role = roleAction === "remove"
+      ? message.mentions.roles.first()
+      : message.mentions.roles.first();
+
+    if (!Array.isArray(antiNukeData.logRoles[guildId])) {
+      antiNukeData.logRoles[guildId] = [];
+    }
+
+    if (!role) {
+      return message.reply(
+        "Usage: `~an logrole @role` or `~an logrole remove @role`"
+      );
+    }
+
+    const categoryId = antiNukeData.logCategories[guildId];
+
+    const category = categoryId
+      ? await message.guild.channels.fetch(categoryId).catch(() => null)
+      : null;
+
+    // REMOVE ROLE
+    if (roleAction === "remove") {
+      if (!antiNukeData.logRoles[guildId].includes(role.id)) {
+        return message.reply(
+          "That role does not have Anti-Nuke log access."
+        );
+      }
+
+      const oldRoles = [...antiNukeData.logRoles[guildId]];
+
+      antiNukeData.logRoles[guildId] =
+        oldRoles.filter(id => id !== role.id);
+
+      try {
+        if (category) {
+          await category.permissionOverwrites.delete(role.id).catch(() => {});
+        }
+
+        if (!saveAntiNukeData()) {
+          antiNukeData.logRoles[guildId] = oldRoles;
+
+          if (category) {
+            await category.permissionOverwrites.edit(role.id, {
+              ViewChannel: true,
+              SendMessages: true,
+              ReadMessageHistory: true
+            }).catch(() => {});
+          }
+
+          return message.reply(
+            "ZOMB could not save the Anti-Nuke role settings."
+          );
+        }
+
+        return message.reply(
+          `${role} has been removed from Anti-Nuke log access.`
+        );
+
+      } catch (error) {
+        console.error("[ZOMB LOG ROLE REMOVE ERROR]", error);
+        antiNukeData.logRoles[guildId] = oldRoles;
+
+        return message.reply(
+          "ZOMB could not update that role's channel permissions."
+        );
+      }
+    }
+
+    // ADD ROLE
+    if (roleAction) {
+      return message.reply(
+        "Usage: `~an logrole @role` or `~an logrole remove @role`"
+      );
+    }
+
+    if (antiNukeData.logRoles[guildId].includes(role.id)) {
+      return message.reply(
+        "That role already has Anti-Nuke log access."
+      );
+    }
+
+    try {
+      if (category) {
+        await category.permissionOverwrites.edit(role.id, {
+          ViewChannel: true,
+          SendMessages: true,
+          ReadMessageHistory: true
+        });
+      }
+
+      antiNukeData.logRoles[guildId].push(role.id);
+
+      if (!saveAntiNukeData()) {
+        antiNukeData.logRoles[guildId] =
+          antiNukeData.logRoles[guildId].filter(id => id !== role.id);
+
+        if (category) {
+          await category.permissionOverwrites.delete(role.id).catch(() => {});
+        }
+
+        return message.reply(
+          "ZOMB could not save the Anti-Nuke role settings."
+        );
+      }
+
+      return message.reply(
+        `${role} can now view and access Anti-Nuke logs.`
+      );
+
+    } catch (error) {
+      console.error("[ZOMB LOG ROLE ADD ERROR]", error);
+
+      return message.reply(
+        "ZOMB could not update that role's channel permissions."
+      );
+    }
+  }
+
 
   // ==========================================
   // ANTI-BOT SETTINGS
