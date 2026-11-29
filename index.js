@@ -3324,7 +3324,9 @@ if (command === "~help") {
         "**VOUCH SYSTEM**\n" +
         "`~vouch @member` — Start a Staff or Admin vouch\n" +
         "`~vouchlist` — View your vouch usage\n" +
-        "`~stripstaff` — Remove a previous vouch\n" +
+        "`~stripstaff @user` — Strip staff permissions and restore the vouch slot\n" +
+"`~rolerestore @user/ID` — Restore previously stripped roles\n" +
+"`~vouchreset @user` — Reset a member's vouch records\n" +
         "`~vouchreset all` — Reset all vouch records (owner only)\n\n" +
         "**SECURITY**\n" +
         "`~an` — Anti-Nuke help\n" +
@@ -3348,6 +3350,22 @@ if (command === "~help") {
 "`~an whitelist server SERVER_ID` — Authorize a server\n" +
 "`~an whitelist server remove SERVER_ID` — Remove server authorization\n" +
 "`~an whitelist server list` — View authorized servers\n\n" +
+"**AUTORESPONDER**\n" +
+"`~autoresponder add trigger, response __strict` — Add strict autoresponder\n" +
+"`~autoresponder add trigger, response __non-strict` — Add non-strict autoresponder\n" +
+"`~autoresponder remove trigger` — Remove an autoresponder\n" +
+"`~autoresponder list` — View all autoresponders\n" +
+"`~autoresponder view trigger` — View an autoresponder\n" +
+"`~autoresponder reset` — Remove all autoresponders\n\n" +
+
+"**ALIASES**\n" +
+"`~alias add name command` — Create a command shortcut\n" +
+"`~alias remove name` — Remove an alias\n" +
+"`~alias list` — View your aliases\n\n" +
+
+"**AFK**\n" +
+"`~afk [reason]` — Set your AFK status\n" +
+"`~a [reason]` — AFK shortcut\n\n" +
 
 "**GENERAL**\n" +
 "`/ping` — Check bot response",
