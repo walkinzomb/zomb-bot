@@ -2753,9 +2753,26 @@ message.author.id !== message.guild.ownerId&&
   }
 
   if (targetMember.roles.cache.has(role.id)) {
-    await targetMember.roles.remove(role);
-    return message.reply(`${role} has been removed from ${targetMember}.`);
+
+  const guildVouchRoles =
+    antiNukeData.vouchRoles?.[message.guild.id] || {};
+
+  const wasVouched = Object.entries(guildVouchRoles).some(
+    ([voucherId, voucherTypes]) =>
+      ["staff", "admin"].some(type =>
+        voucherTypes?.[type]?.[targetMember.id] === role.id
+      )
+  );
+
+  if (wasVouched) {
+    return message.reply(
+      "you cannot take this role off of someone who has been vouched it"
+    );
   }
+
+  await targetMember.roles.remove(role);
+  return message.reply(`${role} has been removed from ${targetMember}.`);
+}
 
   await targetMember.roles.add(role);
   return message.reply(`${role} has been added to ${targetMember}.`);
