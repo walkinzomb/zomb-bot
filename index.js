@@ -9,6 +9,7 @@ const {
   SlashCommandBuilder,
   GuildVoiceStates,
   EmbedBuilder,
+  AttachmentBuilder,
   ChannelType,
   AuditLogEvent,
   PermissionsBitField,
