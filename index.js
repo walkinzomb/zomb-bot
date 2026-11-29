@@ -1614,20 +1614,26 @@ return interaction.update({
         });
       }
 
-      if (
-        !botMember.permissions.has(
-          PermissionsBitField.Flags.ManageRoles
-        ) ||
-        role.position >= voucherMember.roles.highest.position ||
-        role.position >= botMember.roles.highest.position ||
-        !role.editable
-      ) {
-        return interaction.editReply({
-          content:
-            "That role is too high for you or ZOMB to assign, or ZOMB lacks Manage Roles.",
-          components: []
-        });
-      }
+    const isZombOwner =
+  interaction.user.id === ZOMB_OWNER_ID;
+
+if (
+  !botMember.permissions.has(
+    PermissionsBitField.Flags.ManageRoles
+  ) ||
+  role.position >= botMember.roles.highest.position ||
+  !role.editable ||
+  (
+    !isZombOwner &&
+    role.position >= voucherMember.roles.highest.position
+  )
+) {
+  return interaction.editReply({
+    content:
+      "ZOMB cannot assign that role because of its permissions or role hierarchy.",
+    components: []
+  });
+}
 
       if (targetMember.roles.cache.has(role.id)) {
         return interaction.editReply({
