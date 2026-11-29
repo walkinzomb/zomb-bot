@@ -5326,74 +5326,78 @@ return message.reply(
   }
   }
   
-   // ==========================================
+  
+  // ==========================================
   // HELP
   // ==========================================
 
   if (command === "~help") {
     return message.reply(
-    "**ZOMB GENERAL COMMANDS**\n\n" +
-    "`/ping` — Check bot response\n" +
-    "`/help` — Display bot commands\n\n" +
+      "**ZOMB GENERAL COMMANDS**\n\n" +
+      "`/ping` — Check bot response\n" +
+      "`/help` — Display bot commands\n\n" +
 
-   
-"**ZOMB ROLE COMMANDS**\n\n" +
-"`~r @user role` — Give or remove a role\n" +
-"`~role @user role` — Role command alias\n" +
-"`~r create RoleName` — Create a role\n" +
-"`~role create RoleName` — Create a role\n" +
-"`~r color @role color` — Change role color\n" +
-"`~role color @role color` — Change role color\n" +
-"`~r icon @role :emoji:` — Set role icon\n" +
-"`~role icon @role :emoji:` — Set role icon\n" +
-"`~r delete @role` — Delete a role\n" +
-"`~role delete @role` — Delete a role\n" +
-"`~ir role` — View members with a role\n" +
-"`~roleinfo role` — View role information\n" +
-"`~roles` — View all server roles and member counts\n" +
-"`~inrole role` — View members in a role\n\n" +
+      "**ZOMB ROLE COMMANDS**\n\n" +
+      "`~r @user role` — Give or remove a role\n" +
+      "`~role @user role` — Role command alias\n" +
+      "`~r create RoleName` — Create a role\n" +
+      "`~role create RoleName` — Create a role\n" +
+      "`~r color @role color` — Change role color\n" +
+      "`~role color @role color` — Change role color\n" +
+      "`~r icon @role :emoji:` — Set role icon\n" +
+      "`~role icon @role :emoji:` — Set role icon\n" +
+      "`~r delete @role` — Delete a role\n" +
+      "`~role delete @role` — Delete a role\n" +
+      "`~ir role` — View members with a role\n" +
+      "`~roleinfo role` — View role information\n" +
+      "`~roles` — View all server roles and member counts\n" +
+      "`~inrole role` — View members in a role\n\n" +
 
+      "**ZOMB AFK COMMANDS**\n\n" +
+      "`~afk [reason]` — Set your AFK status\n" +
+      "`~a [reason]` — AFK command alias\n" +
+      `Automatic AFK notice when someone mentions you\n\n` +
 
-    "**ZOMB AFK COMMANDS**\n\n" +
-    "`~afk [reason]` — Set your AFK status\n" +
-"`~a [reason]` — AFK command alias\n" +
-    "Automatic AFK notice when someone mentions you\n\n" +
+      "**ZOMB SNIPE COMMANDS**\n\n" +
+      "`~snipe` — View the most recently deleted message\n" +
+      "`~s` — Snipe command alias\n" +
+      "`~cs` — Clear snipe history\n\n" +
 
-    "**ZOMB SNIPE COMMANDS**\n\n" +
-    "`~snipe` — View the most recently deleted message\n" +
-    "`~s` — Snipe command alias\n" +
-    "`~cs` — Clear snipe history\n\n" +
+      "**ZOMB VOUCH COMMANDS**\n\n" +
+      "`~vouch @member` — Start a Staff or Admin vouch\n" +
+      "`~vouch add staff <role>` — Add a Staff vouch role\n" +
+      "`~vouch add admin <role>` — Add an Admin vouch role\n" +
+      "`~vouchlist` — View your vouch usage and server statistics\n" +
+      "`~stripstaff` — Remove a previous vouch and its assigned role\n\n" +
 
-    "**ZOMB VOUCH COMMANDS**\n\n" +
-    "`~vouch @member` — Start a Staff or Admin vouch\n" +
-    "`~vouchlist` — View your vouch usage\n" +
-    "`~stripstaff` — Remove a previous vouch\n\n" +
+      "**ZOMB MODERATION COMMANDS**\n\n" +
+      "`~jail setup @role` — Configure the jail system\n" +
+      "`~jail @user` — Jail a member\n" +
+      "`~unjail @user` — Unjail a member\n\n" +
 
-   
-"**ZOMB ANTI-NUKE COMMANDS**\n\n" +
-"`~an setup` — Automatically create Anti-Nuke category and log channel\n" +
-"`~an logrole @role` — Give a role access to Anti-Nuke logs\n" +
-"`~an logrole remove @role` — Remove a role's log access\n" +
-"`~an enable` — Enable detection\n" +
-"`~an disable` — Disable detection\n" +
-"`~an status` — View security status\n" +
-"`~an trust @user` — Trust a member\n" +
-"`~an untrust @user` — Remove a trusted member\n" +
-"`~an trustlist` — View trusted members\n" +
-"`~an punishment enable` — Enable punishment settings\n" +
-"`~an punishment disable` — Disable punishment settings\n" +
-"`~an setlog #channel` — Set an existing logging channel\n\n" +
+      "**ZOMB ANTI-NUKE COMMANDS**\n\n" +
+      "`~an setup` — Automatically create Anti-Nuke category and log channel\n" +
+      "`~an logrole @role` — Give a role access to Anti-Nuke logs\n" +
+      "`~an logrole remove @role` — Remove a role's log access\n" +
+      "`~an enable` — Enable detection\n" +
+      "`~an disable` — Disable detection\n" +
+      "`~an status` — View security status\n" +
+      "`~an trust @user` — Trust a member\n" +
+      "`~an untrust @user` — Remove a trusted member\n" +
+      "`~an trustlist` — View trusted members\n" +
+      "`~an punishment enable` — Enable punishment settings\n" +
+      "`~an punishment disable` — Disable punishment settings\n" +
+      "`~an setlog #channel` — Set an existing logging channel\n\n" +
 
+      "**ZOMB MEMBER WHITELIST COMMANDS**\n\n" +
+      "`~an whitelist add @user` — Whitelist a member\n" +
+      "`~an whitelist remove @user` — Remove a member\n" +
+      "`~an whitelist list` — View whitelisted members\n\n" +
 
-    "**ZOMB MEMBER WHITELIST COMMANDS**\n\n" +
-    "`~an whitelist add @user` — Whitelist a member\n" +
-    "`~an whitelist remove @user` — Remove a member\n" +
-    "`~an whitelist list` — View whitelisted members\n\n" +
-
-    "**ZOMB SERVER WHITELIST COMMANDS**\n\n" +
-    "`~an whitelist server SERVER_ID` — Authorize a server\n" +
-    "`~an whitelist server remove SERVER_ID` — Remove server authorization\n" +
-        "`~an whitelist server list` — View authorized servers"
+      "**ZOMB SERVER WHITELIST COMMANDS**\n\n" +
+      "`~an whitelist server SERVER_ID` — Authorize a server\n" +
+      "`~an whitelist server remove SERVER_ID` — Remove server authorization\n" +
+      "`~an whitelist server list` — View authorized servers"
     );
   }
 });
