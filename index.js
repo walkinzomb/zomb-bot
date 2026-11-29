@@ -2147,6 +2147,11 @@ if (
   command === "~logs" &&
   (args[1] || "").toLowerCase() === "setup"
 ) {
+  console.log("[ZOMB LOG SETUP] Command reached");
+
+  if (!hasCommandPermission(
+    PermissionsBitField.Flags.ManageGuild
+  )) {
   if (!hasCommandPermission(
     PermissionsBitField.Flags.ManageGuild
   )) {
