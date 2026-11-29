@@ -7,6 +7,7 @@ const {
   REST,
   Routes,
   SlashCommandBuilder,
+  GuildVoiceStates,
   EmbedBuilder,
   ChannelType,
   AuditLogEvent,
@@ -5924,6 +5925,321 @@ client.once("clientReady", async () => {
   for (const guild of client.guilds.cache.values()) {
     await checkServerAuthorization(guild);
   }
+});
+
+// ==========================================
+// ZOMB SERVER LOGGING SYSTEM
+// ==========================================
+
+async function sendServerLog(guild, channelType, title, description, color = 0x2B2D31) {
+  try {
+    const logId = serverLogs[guild.id]?.channels?.[channelType];
+    if (!logId) return;
+
+    const logChannel = await guild.channels.fetch(logId).catch(() => null);
+    if (!logChannel || !logChannel.isTextBased()) return;
+
+    await logChannel.send({
+      embeds: [
+        zombEmbed(title, String(description).slice(0, 3900), color)
+      ]
+    });
+  } catch (error) {
+    console.error(`[ZOMB LOG ERROR] ${channelType}:`, error);
+  }
+}
+
+// ==========================================
+// MESSAGE EDIT LOGGING
+// ==========================================
+
+client.on("messageUpdate", async (oldMessage, newMessage) => {
+  try {
+    if (oldMessage.partial) {
+      oldMessage = await oldMessage.fetch().catch(() => null);
+    }
+
+    if (newMessage.partial) {
+      newMessage = await newMessage.fetch().catch(() => null);
+    }
+
+    if (!oldMessage?.guild || !newMessage?.author) return;
+    if (newMessage.author.bot) return;
+    if (oldMessage.content === newMessage.content) return;
+
+    await sendServerLog(
+      newMessage.guild,
+      "messages",
+      "Message Edited",
+      `**Author:** ${newMessage.author.tag} (${newMessage.author.id})\n` +
+      `**Channel:** <#${newMessage.channel.id}>\n` +
+      `**Before:** ${oldMessage.content || "No text"}\n` +
+      `**After:** ${newMessage.content || "No text"}\n` +
+      `[Jump to message](${newMessage.url})`
+    );
+  } catch (error) {
+    console.error("[ZOMB MESSAGE EDIT LOG ERROR]", error);
+  }
+});
+
+// ==========================================
+// BULK MESSAGE DELETE LOGGING
+// ==========================================
+
+client.on("messageDeleteBulk", async (messages, channel) => {
+  if (!channel.guild) return;
+
+  await sendServerLog(
+    channel.guild,
+    "messages",
+    "Bulk Messages Deleted",
+    `**Channel:** <#${channel.id}>\n` +
+    `**Messages deleted:** ${messages.size}`
+  );
+});
+
+// ==========================================
+// VOICE LOGGING
+// ==========================================
+
+client.on("voiceStateUpdate", async (oldState, newState) => {
+  const member = newState.member || oldState.member;
+  if (!member || member.user.bot) return;
+
+  const oldChannel = oldState.channel;
+  const newChannel = newState.channel;
+
+  if (!oldChannel && newChannel) {
+    await sendServerLog(
+      newState.guild,
+      "voice",
+      "Voice Channel Joined",
+      `**Member:** ${member.user.tag} (${member.id})\n**Channel:** ${newChannel}`
+    );
+  } else if (oldChannel && !newChannel) {
+    await sendServerLog(
+      oldState.guild,
+      "voice",
+      "Voice Channel Left",
+      `**Member:** ${member.user.tag} (${member.id})\n**Channel:** ${oldChannel}`
+    );
+  } else if (oldChannel && newChannel && oldChannel.id !== newChannel.id) {
+    await sendServerLog(
+      newState.guild,
+      "voice",
+      "Voice Channel Switched",
+      `**Member:** ${member.user.tag} (${member.id})\n` +
+      `**From:** ${oldChannel}\n**To:** ${newChannel}`
+    );
+  }
+});
+
+// ==========================================
+// MEMBER JOIN LOGGING
+// ==========================================
+
+client.on("guildMemberAdd", async member => {
+  await sendServerLog(
+    member.guild,
+    "members",
+    "Member Joined",
+    `**Member:** ${member.user.tag}\n` +
+    `**User ID:** ${member.id}\n` +
+    `**Account Created:** <t:${Math.floor(member.user.createdTimestamp / 1000)}:F>`
+  );
+});
+
+// ==========================================
+// MEMBER LEAVE LOGGING
+// ==========================================
+
+client.on("guildMemberRemove", async member => {
+  await sendServerLog(
+    member.guild,
+    "members",
+    "Member Left",
+    `**Member:** ${member.user.tag || member.id}\n` +
+    `**User ID:** ${member.id}`
+  );
+});
+
+// ==========================================
+// MEMBER UPDATE LOGGING
+// ==========================================
+
+client.on("guildMemberUpdate", async (oldMember, newMember) => {
+  const changes = [];
+
+  if (oldMember.nickname !== newMember.nickname) {
+    changes.push(
+      `**Nickname:** ${oldMember.nickname || "None"} → ${newMember.nickname || "None"}`
+    );
+  }
+
+  const oldRoles = new Set(oldMember.roles.cache.map(role => role.id));
+  const newRoles = new Set(newMember.roles.cache.map(role => role.id));
+
+  const added = [...newRoles].filter(id => !oldRoles.has(id));
+  const removed = [...oldRoles].filter(id => !newRoles.has(id));
+
+  for (const id of added) changes.push(`**Role Added:** <@&${id}>`);
+  for (const id of removed) changes.push(`**Role Removed:** <@&${id}>`);
+
+  if (changes.length === 0) return;
+
+  await sendServerLog(
+    newMember.guild,
+    "members",
+    "Member Updated",
+    `**Member:** ${newMember.user.tag} (${newMember.id})\n${changes.join("\n")}`
+  );
+});
+
+// ==========================================
+// CHANNEL LOGGING
+// ==========================================
+
+client.on("channelCreate", async channel => {
+  if (!channel.guild) return;
+
+  await sendServerLog(
+    channel.guild,
+    "channels",
+    "Channel Created",
+    `**Channel:** ${channel}\n**Name:** ${channel.name}\n**ID:** ${channel.id}`
+  );
+});
+
+client.on("channelDelete", async channel => {
+  if (!channel.guild) return;
+
+  await sendServerLog(
+    channel.guild,
+    "channels",
+    "Channel Deleted",
+    `**Name:** ${channel.name}\n**ID:** ${channel.id}`
+  );
+});
+
+client.on("channelUpdate", async (oldChannel, newChannel) => {
+  if (!newChannel.guild) return;
+
+  const changes = [];
+
+  if (oldChannel.name !== newChannel.name) {
+    changes.push(`**Name:** ${oldChannel.name} → ${newChannel.name}`);
+  }
+
+  if (oldChannel.topic !== newChannel.topic) {
+    changes.push("**Channel topic changed**");
+  }
+
+  if (JSON.stringify(overwriteSnapshot(oldChannel)) !==
+      JSON.stringify(overwriteSnapshot(newChannel))) {
+    changes.push("**Channel permissions changed**");
+  }
+
+  if (changes.length === 0) return;
+
+  await sendServerLog(
+    newChannel.guild,
+    "channels",
+    "Channel Updated",
+    `**Channel:** ${newChannel}\n${changes.join("\n")}`
+  );
+});
+
+// ==========================================
+// ROLE LOGGING
+// ==========================================
+
+client.on("roleCreate", async role => {
+  await sendServerLog(
+    role.guild,
+    "roles",
+    "Role Created",
+    `**Role:** ${role.name}\n**ID:** ${role.id}`
+  );
+});
+
+client.on("roleDelete", async role => {
+  await sendServerLog(
+    role.guild,
+    "roles",
+    "Role Deleted",
+    `**Role:** ${role.name}\n**ID:** ${role.id}`
+  );
+});
+
+client.on("roleUpdate", async (oldRole, newRole) => {
+  const changes = [];
+
+  if (oldRole.name !== newRole.name) {
+    changes.push(`**Name:** ${oldRole.name} → ${newRole.name}`);
+  }
+
+  if (oldRole.hexColor !== newRole.hexColor) {
+    changes.push(`**Color:** ${oldRole.hexColor} → ${newRole.hexColor}`);
+  }
+
+  if (oldRole.permissions.bitfield !== newRole.permissions.bitfield) {
+    changes.push("**Permissions changed**");
+  }
+
+  if (oldRole.hoist !== newRole.hoist) {
+    changes.push("**Display separately changed**");
+  }
+
+  if (oldRole.mentionable !== newRole.mentionable) {
+    changes.push("**Mentionable setting changed**");
+  }
+
+  if (changes.length === 0) return;
+
+  await sendServerLog(
+    newRole.guild,
+    "roles",
+    "Role Updated",
+    `**Role:** ${newRole.name}\n${changes.join("\n")}`
+  );
+});
+
+// ==========================================
+// MODERATION LOGGING
+// ==========================================
+
+client.on("guildBanAdd", async ban => {
+  await sendServerLog(
+    ban.guild,
+    "moderation",
+    "Member Banned",
+    `**User:** ${ban.user.tag}\n**User ID:** ${ban.user.id}`,
+    0x8B0000
+  );
+});
+
+client.on("guildBanRemove", async ban => {
+  await sendServerLog(
+    ban.guild,
+    "moderation",
+    "Member Unbanned",
+    `**User:** ${ban.user.tag}\n**User ID:** ${ban.user.id}`
+  );
+});
+
+// ==========================================
+// WEBHOOK LOGGING
+// ==========================================
+
+client.on("webhooksUpdate", async channel => {
+  if (!channel.guild) return;
+
+  await sendServerLog(
+    channel.guild,
+    "moderation",
+    "Webhook Activity",
+    `**Channel:** ${channel}\nWebhook configuration was changed.`
+  );
 });
 
 // ==========================================
