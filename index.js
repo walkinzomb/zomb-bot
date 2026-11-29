@@ -2114,6 +2114,106 @@ let args = message.content.trim().split(/\s+/);
 let command = args[0].toLowerCase();
 
 
+// ==========================================
+// ZOMB USER INFO
+// ==========================================
+
+if (command === "~userinfo" || command === "~ui") {
+  const target =
+    message.mentions.members.first() ||
+    (args[1]
+      ? await message.guild.members.fetch(args[1]).catch(() => null)
+      : message.member);
+
+  if (!target) {
+    return message.reply("I couldn't find that member.");
+  }
+
+  const user = target.user;
+
+  const accountCreated = Math.floor(
+    user.createdTimestamp / 1000
+  );
+
+  const joinedServer = target.joinedTimestamp
+    ? Math.floor(target.joinedTimestamp / 1000)
+    : null;
+
+  const roles = target.roles.cache
+    .filter(role => role.id !== message.guild.id)
+    .sort((a, b) => b.position - a.position)
+    .map(role => role.toString());
+
+  const permissions = target.permissions.toArray();
+
+  const permissionNames = permissions.length
+    ? permissions.map(permission =>
+        permission
+          .replace(/([A-Z])/g, " $1")
+          .replace(/^./, char => char.toUpperCase())
+      ).join(", ")
+    : "None";
+
+  const embed = new EmbedBuilder()
+    .setColor(0x2B2D31)
+    .setAuthor({
+      name: `ZOMB | USER INFORMATION`
+    })
+    .setThumbnail(user.displayAvatarURL({
+      dynamic: true,
+      size: 1024
+    }))
+    .setDescription(
+      `**${user.tag}**\n${user}`
+    )
+    .addFields(
+      {
+        name: "User ID",
+        value: user.id,
+        inline: false
+      },
+      {
+        name: "Account Created",
+        value: `<t:${accountCreated}:F>\n<t:${accountCreated}:R>`,
+        inline: true
+      },
+      {
+        name: "Joined Server",
+        value: joinedServer
+          ? `<t:${joinedServer}:F>\n<t:${joinedServer}:R>`
+          : "Unknown",
+        inline: true
+      },
+      {
+        name: "Highest Role",
+        value: target.roles.highest.toString(),
+        inline: true
+      },
+      {
+        name: `Roles (${roles.length})`,
+        value: roles.length
+          ? roles.join(", ").slice(0, 1024)
+          : "No roles",
+        inline: false
+      },
+      {
+        name: "Permissions",
+        value: permissionNames.slice(0, 1024),
+        inline: false
+      }
+    )
+    .setFooter({
+      text: "ZOMB SECURITY"
+    })
+    .setTimestamp();
+
+  return message.reply({
+    embeds: [embed]
+  });
+}
+
+
+
  // ==========================================
  // ZOMB FORCE NAME TOGGLE
  // ==========================================
