@@ -4465,69 +4465,165 @@ if (
 
 
 
-  // ==========================================
-  // ZOMB STRIPSTAFF COMMAND
-  // ==========================================
+ 
+// ==========================================
+// ZOMB STRIPSTAFF COMMAND
+// ==========================================
 
-  if (command === "~stripstaff") {
-    const guildId = message.guild.id;
+if (command === "~stripstaff") {
+  const guildId = message.guild.id;
 
-    if (!isTrusted(guildId, message.author.id, message.guild.ownerId)) {
-      return message.reply("Only trusted members can use this command.");
+  if (!isTrusted(guildId, message.author.id, message.guild.ownerId)) {
+    return message.reply("Only trusted members can use this command.");
+  }
+
+  const targetMember = message.mentions.members.first();
+
+  if (!targetMember) {
+    return message.reply("Usage: `~stripstaff @member`");
+  }
+
+  if (targetMember.id === message.author.id) {
+    return message.reply("You cannot strip your own roles with this command.");
+  }
+
+  const botMember = await message.guild.members.fetchMe();
+
+  if (!botMember.permissions.has(PermissionsBitField.Flags.ManageRoles)) {
+    return message.reply("ZOMB needs Manage Roles permission.");
+  }
+
+  // Powerful permissions that trigger role removal.
+  const powerfulPermissions = [
+    PermissionsBitField.Flags.Administrator,
+    PermissionsBitField.Flags.ManageGuild,
+    PermissionsBitField.Flags.ManageRoles,
+    PermissionsBitField.Flags.ManageChannels,
+    PermissionsBitField.Flags.BanMembers,
+    PermissionsBitField.Flags.KickMembers,
+    PermissionsBitField.Flags.ModerateMembers,
+    PermissionsBitField.Flags.ManageWebhooks,
+    PermissionsBitField.Flags.ManageMessages,
+    PermissionsBitField.Flags.ManageThreads,
+    PermissionsBitField.Flags.ManageEvents
+  ];
+
+  const rolesToRemove = targetMember.roles.cache.filter(role =>
+    role.id !== guildId &&
+    !role.managed &&
+    powerfulPermissions.some(permission =>
+      role.permissions.has(permission)
+    )
+  );
+
+  if (rolesToRemove.size === 0) {
+    return message.reply(
+      `${targetMember} has no roles with the selected powerful permissions.`
+    );
+  }
+
+  const removedRoleIds = [];
+  const failedRoles = [];
+
+  for (const role of rolesToRemove.values()) {
+    if (!role.editable) {
+      failedRoles.push(role.name);
+      continue;
     }
 
-    const voucherData =
-      antiNukeData.vouches?.[guildId]?.[message.author.id];
+    try {
+      await targetMember.roles.remove(
+        role.id,
+        `ZOMB Stripstaff used by ${message.author.tag}`
+      );
 
-    if (!voucherData) {
-      return message.reply("You have no vouches to remove.");
+      removedRoleIds.push(role.id);
+    } catch (error) {
+      console.error("[ZOMB STRIPSTAFF ROLE ERROR]", error);
+      failedRoles.push(role.name);
     }
+  }
 
-    const options = [];
+  // Restore the original voucher's vouch slot
+  // when the removed role was given through ZOMB Vouch.
+  const restoredVouches = [];
 
+  const guildVouches = antiNukeData.vouches?.[guildId] || {};
+  const guildVouchRoles = antiNukeData.vouchRoles?.[guildId] || {};
+
+  const changes = [];
+
+  for (const [voucherId, voucherData] of Object.entries(guildVouches)) {
     for (const type of ["staff", "admin"]) {
-      for (const targetId of voucherData[type] || []) {
-        const target = await message.guild.members
-          .fetch(targetId)
-          .catch(() => null);
+      const savedRoles =
+        guildVouchRoles[voucherId]?.[type] || {};
 
-        if (!target) continue;
+      const roleId = savedRoles[targetMember.id];
 
-        const roleId =
-          antiNukeData.vouchRoles?.[guildId]?.[message.author.id]?.[type]?.[targetId];
+      if (
+        (voucherData[type] || []).includes(targetMember.id) &&
+        roleId &&
+        removedRoleIds.includes(roleId)
+      ) {
+        changes.push({
+          voucherId,
+          type,
+          voucherData,
+          savedRoles,
+          oldVouches: [...voucherData[type]],
+          oldRoleId: roleId
+        });
 
-        const role = roleId
-          ? await message.guild.roles.fetch(roleId).catch(() => null)
-          : null;
+        voucherData[type] = voucherData[type].filter(
+          id => id !== targetMember.id
+        );
 
-        options.push({
-          label: `${type.toUpperCase()} - ${target.user.username}`.slice(0, 100),
-          description: role
-            ? `Remove the ${role.name} role`
-            : "Previous vouch - role information unavailable",
-          value: `${type}:${targetId}`
+        delete savedRoles[targetMember.id];
+
+        restoredVouches.push({
+          voucherId,
+          type
         });
       }
     }
+  }
 
-    if (options.length === 0) {
-      return message.reply("You have no active vouches to remove.");
+  if (changes.length > 0 && !saveAntiNukeData()) {
+    // Restore records in memory if saving failed.
+    for (const change of changes) {
+      change.voucherData[change.type] = change.oldVouches;
+      change.savedRoles[targetMember.id] = change.oldRoleId;
     }
 
-    const menu = new StringSelectMenuBuilder()
-      .setCustomId(
-        `zomb_strip|${guildId}|${message.author.id}`
-      )
-      .setPlaceholder("Select a member whose vouch you want to remove")
-      .addOptions(options.slice(0, 25));
-
-    return message.reply({
-      content: "**ZOMB STRIPSTAFF**\nSelect a member to remove your vouch from:",
-      components: [
-        new ActionRowBuilder().addComponents(menu)
-      ]
-    });
+    return message.reply(
+      "The roles were removed, but ZOMB could not save the vouch changes. Check Railway logs."
+    );
   }
+
+  const removedNames = removedRoleIds.map(
+    id => `<@&${id}>`
+  );
+
+  const restoredText = restoredVouches.length > 0
+    ? restoredVouches.map(vouch =>
+        `<@${vouch.voucherId}> — ${vouch.type.toUpperCase()} vouch slot restored.`
+      ).join("\n")
+    : "No matching ZOMB vouch records needed restoring.";
+
+  return message.reply({
+    embeds: [
+      zombEmbed(
+        "ZOMB STRIPSTAFF",
+        `**Member:** ${targetMember}\n\n` +
+        `**Roles removed:**\n${removedNames.join("\n") || "None"}\n\n` +
+        `**Vouch restoration:**\n${restoredText}\n\n` +
+        `**Roles ZOMB could not remove:**\n${failedRoles.join(", ") || "None"}`,
+        0x8B0000
+      )
+    ]
+  });
+}
+
 
   // ==========================================
   // VOUCH RESET — SERVER OWNER ONLY
