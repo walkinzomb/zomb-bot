@@ -2115,6 +2115,61 @@ let command = args[0].toLowerCase();
 
 
 // ==========================================
+// ZOMB MEMBER HISTORY
+// ==========================================
+
+if (command === "~history") {
+  const mentionedMember = message.mentions.members.first();
+
+  const target = mentionedMember ||
+    (args[1]
+      ? await message.guild.members.fetch(args[1]).catch(() => null)
+      : message.member);
+
+  if (!target) {
+    return message.reply("I couldn't find that member.");
+  }
+
+  const key = `${message.guild.id}:${target.id}`;
+  const history = memberHistory[key] || [];
+
+  const accountCreated = Math.floor(
+    target.user.createdTimestamp / 1000
+  );
+
+  const joinedServer = target.joinedTimestamp
+    ? Math.floor(target.joinedTimestamp / 1000)
+    : null;
+
+  const historyLines = history
+    .slice(-15)
+    .reverse()
+    .map(entry =>
+      `**${entry.type}** — ${entry.details}\n<t:${Math.floor(entry.timestamp / 1000)}:R>`
+    );
+
+  const embed = new EmbedBuilder()
+    .setColor(0x2b2d31)
+    .setTitle("ZOMB | MEMBER HISTORY")
+    .setThumbnail(target.user.displayAvatarURL({ size: 256 }))
+    .setDescription(
+      `**Member:** ${target.user.tag}\n` +
+      `**User ID:** ${target.id}\n\n` +
+      `**Account Created:** <t:${accountCreated}:F>\n` +
+      `**Joined Server:** ${joinedServer ? `<t:${joinedServer}:F>` : "Unknown"}\n\n` +
+      `**Recorded History:**\n${historyLines.length
+        ? historyLines.join("\n\n")
+        : "No nickname or role changes recorded since history tracking began."}`
+    )
+    .setFooter({
+      text: `Showing up to 15 recent events • ZOMB`
+    });
+
+  return message.reply({ embeds: [embed] });
+}
+
+
+// ==========================================
 // ZOMB USER INFO
 // ==========================================
 
