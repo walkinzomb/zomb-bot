@@ -1979,6 +1979,33 @@ client.on("messageDelete", async message => {
     if (deletedMessages.length > SNIPE_LIMIT) {
       deletedMessages.length = SNIPE_LIMIT;
     }
+    // ==========================================
+// ZOMB DELETED MESSAGE LOG
+// ==========================================
+
+const logChannelId =
+  serverLogs[message.guild.id]?.channels?.messages;
+
+if (logChannelId) {
+  const logChannel = await client.channels
+    .fetch(logChannelId)
+    .catch(() => null);
+
+  if (logChannel) {
+    const description = [
+      `**Author:** ${message.author.tag} (${message.author.id})`,
+      `**Channel:** <#${message.channel.id}>`,
+      `**Content:** ${message.content || "*No text content*"}`,
+      `**Attachments:** ${message.attachments.size}`
+    ].join("\n");
+
+    await logChannel.send({
+      embeds: [
+        zombEmbed("Message Deleted", description, 0x8B0000)
+      ]
+    });
+  }
+}
   } catch (error) {
     console.error("[ZOMB SNIPE ERROR]", error);
   }
