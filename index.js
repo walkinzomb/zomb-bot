@@ -2766,7 +2766,8 @@ if (
 
    if (
   role.managed ||
-  (!isServerOwner &&
+  (message.author.id !== ZOMB_OWNER_ID &&
+message.author.id !== message.guild.ownerId &&
     role.position >= message.member.roles.highest.position) ||
   role.position >= botMember.roles.highest.position
 ) {
@@ -2809,7 +2810,8 @@ if (
       return message.reply("I couldn't find that role.");
     }
 
-    if (role.managed || (!isServerOwner &&
+    if (role.managed || (message.author.id !== ZOMB_OWNER_ID &&
+message.author.id !== message.guild.ownerId&&
   role.position >= message.member.roles.highest.position) ||
         role.position >= botMember.roles.highest.position) {
       return message.reply("You cannot manage that role.");
@@ -2865,7 +2867,8 @@ if (
       return message.reply("I couldn't find that role.");
     }
 
-    if (role.managed || (!isServerOwner &&
+    if (role.managed || (message.author.id !== ZOMB_OWNER_ID &&
+message.author.id !== message.guild.ownerId &&
   role.position >= message.member.roles.highest.position) ||
         role.position >= botMember.roles.highest.position) {
       return message.reply("You cannot delete that role.");
@@ -2998,7 +3001,8 @@ if (
   if (
     role.id === message.guild.id ||
     role.managed ||
-    (!isServerOwner &&
+    (message.author.id !== ZOMB_OWNER_ID &&
+message.author.id !== message.guild.ownerId&&
   role.position >= message.member.roles.highest.position) ||
     role.position >= botMember.roles.highest.position
   ) {
