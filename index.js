@@ -2078,6 +2078,7 @@ if (
     ]
   });
 }
+
 // ==========================================
 // ZOMB ALIAS EXECUTION
 // ==========================================
@@ -2089,10 +2090,19 @@ if (message.guild) {
   if (aliasTemplate) {
     const originalArguments = args.slice(1);
 
-    const expandedCommand = aliasTemplate.replace(
-      /\{(\d+)\}/g,
-      (_, index) => originalArguments[Number(index)] || ""
-    );
+    let expandedCommand;
+
+    if (/\{\d+\}/.test(aliasTemplate)) {
+      expandedCommand = aliasTemplate.replace(
+        /\{(\d+)\}/g,
+        (_, index) => originalArguments[Number(index)] || ""
+      );
+    } else {
+      expandedCommand = [
+        aliasTemplate,
+        ...originalArguments
+      ].join(" ");
+    }
 
     const expandedParts = expandedCommand.trim().split(/\s+/);
 
@@ -2101,6 +2111,7 @@ if (message.guild) {
     args = [command, ...expandedParts.slice(1)];
   }
 }
+
 // ==========================================
 // ZOMB AUTORESPONDER MATCHING
 // ==========================================
