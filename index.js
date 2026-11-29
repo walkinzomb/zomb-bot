@@ -2176,6 +2176,7 @@ let command = args[0].toLowerCase();
 // ==========================================
 
 if (command === "~setbanner") {
+  console.log("[ZOMB] SETBANNER COMMAND DETECTED");
   if (message.author.id !== BOT_OWNER_ID) {
     return message.reply("Only the ZOMB owner can change the bot banner.");
   }
