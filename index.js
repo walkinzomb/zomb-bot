@@ -4974,16 +4974,21 @@ return message.reply(
     "`~vouchlist` — View your vouch usage\n" +
     "`~stripstaff` — Remove a previous vouch\n\n" +
 
-    "**ZOMB ANTI-NUKE COMMANDS**\n\n" +
-    "`~an enable` — Enable detection\n" +
-    "`~an disable` — Disable detection\n" +
-    "`~an status` — View security status\n" +
-    "`~an trust @user` — Trust a member\n" +
-    "`~an untrust @user` — Remove a trusted member\n" +
-    "`~an trustlist` — View trusted members\n" +
-    "`~an punishment enable` — Enable punishment settings\n" +
-    "`~an punishment disable` — Disable punishment settings\n" +
-    "`~an setlog #channel` — Set logging channel\n\n" +
+   
+"**ZOMB ANTI-NUKE COMMANDS**\n\n" +
+"`~an setup` — Automatically create Anti-Nuke category and log channel\n" +
+"`~an logrole @role` — Give a role access to Anti-Nuke logs\n" +
+"`~an logrole remove @role` — Remove a role's log access\n" +
+"`~an enable` — Enable detection\n" +
+"`~an disable` — Disable detection\n" +
+"`~an status` — View security status\n" +
+"`~an trust @user` — Trust a member\n" +
+"`~an untrust @user` — Remove a trusted member\n" +
+"`~an trustlist` — View trusted members\n" +
+"`~an punishment enable` — Enable punishment settings\n" +
+"`~an punishment disable` — Disable punishment settings\n" +
+"`~an setlog #channel` — Set an existing logging channel\n\n" +
+
 
     "**ZOMB MEMBER WHITELIST COMMANDS**\n\n" +
     "`~an whitelist add @user` — Whitelist a member\n" +
