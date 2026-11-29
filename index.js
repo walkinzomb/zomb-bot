@@ -8,6 +8,7 @@ const {
   Routes,
   SlashCommandBuilder,
   EmbedBuilder,
+  ChannelType,
   AuditLogEvent,
   PermissionsBitField,
   ActionRowBuilder,
