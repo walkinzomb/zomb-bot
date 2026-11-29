@@ -1936,7 +1936,7 @@ if (
   await interaction.deferReply({ ephemeral: true });
 
   try {
-    const categoryName = "ㅤ";
+    const categoryName = "ㅤ-";
 
     let category = guild.channels.cache.find(
       channel =>
