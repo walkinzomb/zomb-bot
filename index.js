@@ -21,6 +21,126 @@ const {
 } = require("discord.js");
 
 const { createCanvas } = require("@napi-rs/canvas");
+// ==========================================
+// ZOMB DASHBOARD IMAGE RENDERER
+// ==========================================
+
+function drawZombBackground(ctx, width, height) {
+  ctx.fillStyle = "#080B10";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.strokeStyle = "rgba(0, 220, 255, 0.07)";
+  ctx.lineWidth = 1;
+
+  for (let x = 0; x < width; x += 40) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
+    ctx.stroke();
+  }
+
+  for (let y = 0; y < height; y += 40) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  }
+}
+
+function drawZombCard(ctx, x, y, width, height, title, value) {
+  ctx.fillStyle = "#101720";
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, 14);
+  ctx.fill();
+
+  ctx.strokeStyle = "#123B49";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = "#8A9BA8";
+  ctx.font = "16px sans-serif";
+  ctx.fillText(title.toUpperCase(), x + 18, y + 30);
+
+  ctx.fillStyle = "#00D9FF";
+  ctx.font = "bold 30px sans-serif";
+  ctx.fillText(String(value), x + 18, y + 70);
+}
+
+function createZombDashboard(guild, member, stats) {
+  const width = 1000;
+  const height = 600;
+
+  const canvas = createCanvas(width, height);
+  const ctx = canvas.getContext("2d");
+
+  drawZombBackground(ctx, width, height);
+
+  ctx.fillStyle = "#00D9FF";
+  ctx.font = "bold 34px sans-serif";
+  ctx.fillText("ZOMB", 40, 55);
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "20px sans-serif";
+  ctx.fillText("MEMBER ACTIVITY REPORT", 160, 55);
+
+  ctx.fillStyle = "#8A9BA8";
+  ctx.font = "15px sans-serif";
+  ctx.fillText(guild.name.toUpperCase(), 40, 95);
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "bold 25px sans-serif";
+  ctx.fillText(member.user.username, 40, 165);
+
+  ctx.fillStyle = "#8A9BA8";
+  ctx.font = "15px sans-serif";
+  ctx.fillText("MEMBER STATISTICS", 40, 200);
+
+  drawZombCard(ctx, 40, 235, 210, 105, "Total Messages", stats.messages || 0);
+
+  drawZombCard(
+    ctx,
+    270,
+    235,
+    210,
+    105,
+    "Voice Hours",
+    ((stats.voiceSeconds || 0) / 3600).toFixed(1)
+  );
+
+  drawZombCard(
+    ctx,
+    500,
+    235,
+    210,
+    105,
+    "Text Channels",
+    Object.keys(stats.textChannels || {}).length
+  );
+
+  drawZombCard(
+    ctx,
+    730,
+    235,
+    230,
+    105,
+    "Voice Channels",
+    Object.keys(stats.voiceChannels || {}).length
+  );
+
+  ctx.fillStyle = "#00D9FF";
+  ctx.font = "bold 18px sans-serif";
+  ctx.fillText("ZOMB NETWORK // ACTIVITY TRACKING", 40, 550);
+
+  ctx.fillStyle = "#667784";
+  ctx.font = "13px sans-serif";
+  ctx.fillText(
+    `GENERATED ${new Date().toLocaleString()}`,
+    40,
+    575
+  );
+
+  return canvas.toBuffer("image/png");
+}
 
 // ==========================================
 // ZOMB CONFIGURATION
