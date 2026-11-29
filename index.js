@@ -101,6 +101,44 @@ function saveAliases() {
     JSON.stringify(aliases, null, 2)
   );
 }
+
+// ==========================================
+// ZOMB AUTORESPONDER STORAGE
+// ==========================================
+
+const AUTORESPONDER_FILE = process.env.AUTORESPONDER_FILE ||
+  path.join("/data", "autoresponders.json");
+
+function loadAutoresponders() {
+  try {
+    return JSON.parse(
+      fs.readFileSync(AUTORESPONDER_FILE, "utf8")
+    );
+  } catch {
+    return {};
+  }
+}
+
+let autoresponders = loadAutoresponders();
+
+function saveAutoresponders() {
+  try {
+    fs.mkdirSync(path.dirname(AUTORESPONDER_FILE), {
+      recursive: true
+    });
+
+    fs.writeFileSync(
+      AUTORESPONDER_FILE,
+      JSON.stringify(autoresponders, null, 2)
+    );
+
+    return true;
+  } catch (error) {
+    console.error("[ZOMB AUTORESPONDER SAVE ERROR]", error);
+    return false;
+  }
+}
+
 // ==========================================
 // ZOMB AFK STORAGE
 // ==========================================
@@ -2064,6 +2102,32 @@ if (message.guild) {
   }
 }
 // ==========================================
+// ZOMB AUTORESPONDER MATCHING
+// ==========================================
+
+const guildAutoresponders =
+  autoresponders[message.guild.id] || {};
+
+const messageContent = message.content.trim().toLowerCase();
+
+for (const [trigger, data] of Object.entries(guildAutoresponders)) {
+  const normalizedTrigger = trigger.toLowerCase();
+
+  if (
+    data.strict &&
+    messageContent === normalizedTrigger
+  ) {
+    return message.reply(data.response);
+  }
+
+  if (
+    !data.strict &&
+    messageContent.includes(normalizedTrigger)
+  ) {
+    return message.reply(data.response);
+  }
+}
+// ==========================================
 // ZOMB SERVER OWNER PERMISSION BYPASS
 // ==========================================
 
@@ -2073,6 +2137,134 @@ const isServerOwner =
 const hasCommandPermission = permission =>
   isServerOwner || message.member.permissions.has(permission);
   
+// ==========================================
+// ZOMB AUTORESPONDER COMMAND
+// ==========================================
+
+if (command === "~autoresponder" || command === "~ar") {
+  if (!hasCommandPermission(
+    PermissionsBitField.Flags.ManageGuild
+  )) {
+    return message.reply("You need Manage Server permission to manage autoresponders.");
+  }
+
+  const action = (args[1] || "").toLowerCase();
+  const guildId = message.guild.id;
+
+  autoresponders[guildId] ||= {};
+
+  // ADD AUTORESPONDER
+  if (action === "add") {
+    const triggerInput = (args[2] || "").toLowerCase();
+    const response = args.slice(3).join(" ").trim();
+
+    const strict = triggerInput.endsWith("__strict");
+    const nonStrict = triggerInput.endsWith("__non-strict");
+
+    if (!strict && !nonStrict) {
+      return message.reply(
+        "Use `__strict` or `__non-strict` after your trigger."
+      );
+    }
+
+    const trigger = triggerInput
+      .replace(/__(strict|non-strict)$/, "");
+
+    if (!trigger || !response) {
+      return message.reply(
+        "Usage: `~autoresponder add hello__strict Hey there!`"
+      );
+    }
+
+    if (autoresponders[guildId][trigger]) {
+      return message.reply("That autoresponder already exists. Remove it first.");
+    }
+
+    autoresponders[guildId][trigger] = {
+      strict,
+      response
+    };
+
+    if (!saveAutoresponders()) {
+      delete autoresponders[guildId][trigger];
+      return message.reply("Could not save the autoresponder.");
+    }
+
+    return message.reply(
+      `Autoresponder **${trigger}** has been added.\nMode: **${strict ? "Strict" : "Non-strict"}**`
+    );
+  }
+
+  // REMOVE AUTORESPONDER
+  if (action === "remove" || action === "delete") {
+    const triggerInput = (args[2] || "").toLowerCase();
+    const trigger = triggerInput.replace(/__(strict|non-strict)$/, "");
+
+    if (!trigger || !autoresponders[guildId][trigger]) {
+      return message.reply("That autoresponder does not exist.");
+    }
+
+    delete autoresponders[guildId][trigger];
+    saveAutoresponders();
+
+    return message.reply(`Autoresponder **${trigger}** has been removed.`);
+  }
+
+  // LIST AUTORESPONDERS
+  if (action === "list") {
+    const entries = Object.entries(autoresponders[guildId]);
+
+    if (!entries.length) {
+      return message.reply("There are no autoresponders registered.");
+    }
+
+    const description = entries.map(([trigger, data]) =>
+      `**${trigger}** — ${data.strict ? "Strict" : "Non-strict"}\nResponse: ${data.response}`
+    ).join("\n\n");
+
+    return message.reply({
+      embeds: [
+        zombEmbed("AUTORESPONDERS", description)
+      ]
+    });
+  }
+
+  // VIEW AUTORESPONDER
+  if (action === "view") {
+    const triggerInput = (args[2] || "").toLowerCase();
+    const trigger = triggerInput.replace(/__(strict|non-strict)$/, "");
+    const data = autoresponders[guildId][trigger];
+
+    if (!data) {
+      return message.reply("That autoresponder does not exist.");
+    }
+
+    return message.reply({
+      embeds: [
+        zombEmbed(
+          "AUTORESPONDER",
+          `**Trigger:** ${trigger}\n**Mode:** ${data.strict ? "Strict" : "Non-strict"}\n**Response:** ${data.response}`
+        )
+      ]
+    });
+  }
+
+  // RESET AUTORESPONDERS
+  if (action === "reset") {
+    autoresponders[guildId] = {};
+
+    if (!saveAutoresponders()) {
+      return message.reply("Could not save the reset.");
+    }
+
+    return message.reply("All autoresponders have been removed.");
+  }
+
+  return message.reply(
+    "Usage: `~autoresponder add`, `remove`, `list`, `view`, or `reset`."
+  );
+}
+
 // ==========================================
 // ZOMB AFK SYSTEM
 // ==========================================
