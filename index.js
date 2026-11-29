@@ -74,6 +74,10 @@ function createZombDashboard(guild, member, stats) {
   const ctx = canvas.getContext("2d");
 
   drawZombBackground(ctx, width, height);
+  ctx.textBaseline = "top";
+ctx.font = "bold 50px Arial";
+ctx.fillStyle = "#FFFFFF";
+ctx.fillText("ZOMB TEXT TEST", 40, 110);
 
   ctx.fillStyle = "#00D9FF";
   ctx.font = "bold 34px sans-serif";
