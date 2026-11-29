@@ -2172,6 +2172,47 @@ client.on("messageCreate", async message => {
 let args = message.content.trim().split(/\s+/);
 let command = args[0].toLowerCase();
 // ==========================================
+// ZOMB SET BANNER
+// ==========================================
+
+if (command === "~setbanner") {
+  if (message.author.id !== BOT_OWNER_ID) {
+    return message.reply("Only the ZOMB owner can change the bot banner.");
+  }
+
+  const banner = message.attachments.first();
+
+  if (!banner) {
+    return message.reply("Attach an image when using ~setbanner.");
+  }
+
+  if (!banner.contentType?.startsWith("image/")) {
+    return message.reply("Please attach a valid image file.");
+  }
+
+  try {
+    const response = await fetch(banner.url);
+
+    if (!response.ok) {
+      throw new Error("Could not download the banner image.");
+    }
+
+    const imageBuffer = Buffer.from(
+      await response.arrayBuffer()
+    );
+
+    await client.user.setBanner(imageBuffer);
+
+    return message.reply("ZOMB's banner has been updated successfully.");
+  } catch (error) {
+    console.error("[ZOMB BANNER ERROR]", error);
+
+    return message.reply(
+      "ZOMB could not update its banner. Check the image format and try again."
+    );
+  }
+}
+// ==========================================
 // MEMBER COUNT
 // ==========================================
 
