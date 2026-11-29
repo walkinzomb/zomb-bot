@@ -4362,7 +4362,7 @@ if (command === "~jail" || command === "~unjail") {
   // ANTI-NUKE COMMANDS
   // ==========================================
 
-  if (command !== "~an" && command !== "~antinuke") return;
+ if (command === "~an" || command === "~antinuke") {
 
   if (message.author.id !== message.guild.ownerId) {
     return message.reply("Only the server owner can manage ZOMB's anti-nuke system.");
@@ -5095,7 +5095,7 @@ return message.reply(
       `Logging has been configured successfully in ${logChannel}.`
     );
   }
-
+  }
   
   // ==========================================
   // HELP
