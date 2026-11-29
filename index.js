@@ -20,7 +20,8 @@ const {
 // ==========================================
 // ZOMB CONFIGURATION
 // ==========================================
-const VOUCH_ROLE_IDS = {
+
+const DEFAULT_VOUCH_ROLE_IDS = {
   admin: [
     "1572797324210602035",
     "1573204007646793738"
@@ -31,6 +32,45 @@ const VOUCH_ROLE_IDS = {
     "1570875406276624464"
   ]
 };
+
+const VOUCH_ROLES_FILE = path.join("/data", "vouchroles.json");
+
+let VOUCH_ROLE_IDS = {
+  admin: [...DEFAULT_VOUCH_ROLE_IDS.admin],
+  staff: [...DEFAULT_VOUCH_ROLE_IDS.staff]
+};
+
+try {
+  if (fs.existsSync(VOUCH_ROLES_FILE)) {
+    const savedVouchRoles = JSON.parse(
+      fs.readFileSync(VOUCH_ROLES_FILE, "utf8")
+    );
+
+    VOUCH_ROLE_IDS.admin = [
+      ...new Set([
+        ...DEFAULT_VOUCH_ROLE_IDS.admin,
+        ...(savedVouchRoles.admin || [])
+      ])
+    ];
+
+    VOUCH_ROLE_IDS.staff = [
+      ...new Set([
+        ...DEFAULT_VOUCH_ROLE_IDS.staff,
+        ...(savedVouchRoles.staff || [])
+      ])
+    ];
+  }
+} catch (error) {
+  console.error("[ZOMB VOUCH ROLES LOAD ERROR]", error);
+}
+
+function saveVouchRoles() {
+  fs.writeFileSync(
+    VOUCH_ROLES_FILE,
+    JSON.stringify(VOUCH_ROLE_IDS, null, 2)
+  );
+}
+
 const DATA_FILE = process.env.ANTINUKE_FILE ||
   path.join("/data", "antinuke.json");
 
@@ -4169,13 +4209,120 @@ if (command === "~jail" || command === "~unjail") {
   // ==========================================
 
   if (command === "~vouch") {
+    const vouchArgs = message.content.trim().split(/\s+/);
     const guildId = message.guild.id;
     const trusted = antiNukeData.trusted[guildId] || [];
 
     if (!isTrusted(guildId, message.author.id, message.guild.ownerId)) {
       return message.reply("Only trusted members can use the vouch system.");
     }
+    // ==========================================
+    // VOUCH ROLE CONFIGURATION
+    // ==========================================
 
+    if (vouchArgs[1]?.toLowerCase() === "add") {
+      const type = vouchArgs[2]?.toLowerCase();
+
+      if (type !== "staff" && type !== "admin") {
+        return message.reply(
+          "Usage: `~vouch add staff <role>` or `~vouch add admin <role>`"
+        );
+      }
+
+      const roleInput = vouchArgs.slice(3).join(" ").trim();
+
+      if (!roleInput) {
+        return message.reply(
+          "Provide a role mention, role ID, or role name."
+        );
+      }
+
+      const roleIdMatch = roleInput.match(/^<@&(\d+)>$/);
+      const roleId = roleIdMatch
+        ? roleIdMatch[1]
+        : roleInput.match(/^\d+$/)
+          ? roleInput
+          : null;
+
+      let selectedRole = null;
+
+      if (roleId) {
+        selectedRole = message.guild.roles.cache.get(roleId);
+      } else {
+        const searchName = roleInput.toLowerCase();
+
+        const exactMatches = message.guild.roles.cache.filter(
+          role => role.name.toLowerCase() === searchName
+        );
+
+        if (exactMatches.size === 1) {
+          selectedRole = exactMatches.first();
+        } else if (exactMatches.size > 1) {
+          return message.reply(
+            "Multiple roles match that name. Please use the role ID."
+          );
+        } else {
+          const partialMatches = message.guild.roles.cache.filter(
+            role => role.name.toLowerCase().includes(searchName)
+          );
+
+          if (partialMatches.size === 1) {
+            selectedRole = partialMatches.first();
+          } else if (partialMatches.size > 1) {
+            return message.reply(
+              "Multiple roles match that name. Use a more specific name or role ID."
+            );
+          }
+        }
+      }
+
+      if (!selectedRole) {
+        return message.reply("I couldn't find that role in this server.");
+      }
+
+      if (
+        selectedRole.id === message.guild.id ||
+        selectedRole.managed
+      ) {
+        return message.reply(
+          "That role cannot be added to the vouch system."
+        );
+      }
+
+      if (VOUCH_ROLE_IDS[type].includes(selectedRole.id)) {
+        return message.reply(
+          `${selectedRole} is already registered as a ${type.toUpperCase()} vouch role.`
+        );
+      }
+
+      VOUCH_ROLE_IDS[type].push(selectedRole.id);
+
+      try {
+        saveVouchRoles();
+      } catch (error) {
+        VOUCH_ROLE_IDS[type] = VOUCH_ROLE_IDS[type].filter(
+          id => id !== selectedRole.id
+        );
+
+        console.error("[ZOMB VOUCH ROLE SAVE ERROR]", error);
+
+        return message.reply(
+          "ZOMB couldn't save the vouch role configuration."
+        );
+      }
+
+      return message.reply({
+        embeds: [
+          new EmbedBuilder()
+            .setColor(0x2b2d31)
+            .setTitle("ZOMB VOUCH CONFIGURATION")
+            .setDescription(
+              `${selectedRole} (\`${selectedRole.id}\`) has been added to the **${type.toUpperCase()}** vouch roles.`
+            )
+            .setFooter({ text: "ZOMB VOUCH SYSTEM" })
+        ]
+      });
+    }
     const targetUser = message.mentions.users.first();
 
     if (!targetUser) {
