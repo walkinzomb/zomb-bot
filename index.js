@@ -1936,20 +1936,23 @@ if (
   await interaction.deferReply({ ephemeral: true });
 
   try {
-    const categoryName = "ㅤ-";
+    const categoryName = "-";
 
-    let category = guild.channels.cache.find(
-      channel =>
-        channel.type === 4 &&
-        channel.name === categoryName
-    );
+// Refresh the server's channel cache first.
+await guild.channels.fetch();
 
-    if (!category) {
-      category = await guild.channels.create({
-        name: categoryName,
-        type: 4
-      });
-    }
+let category = guild.channels.cache.find(
+  channel =>
+    channel.type === 4 &&
+    channel.name === categoryName
+);
+
+if (!category) {
+  category = await guild.channels.create({
+    name: categoryName,
+    type: 4
+  });
+}
 
     const existingTicket = guild.channels.cache.find(
       channel =>
