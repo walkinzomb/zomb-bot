@@ -3859,17 +3859,22 @@ if (command === "~jail" || command === "~unjail") {
       return message.reply("Usage: `~jail setup @JailRole`");
     }
 
-    if (
-      jailRole.managed ||
-      jail(!isServerOwner &&
-  role.position >= message.member.roles.highest.position) ||
-      jailRole.position >= botMember.roles.highest.position ||
-      !jailRole.editable
-    ) {
-      return message.reply(
-        "That jail role must be below your highest role and ZOMB's highest role."
-      );
-    }
+   
+if (
+  jailRole.managed ||
+  (
+    message.author.id !== ZOMB_OWNER_ID &&
+    message.author.id !== message.guild.ownerId &&
+    jailRole.position >= message.member.roles.highest.position
+  ) ||
+  jailRole.position >= botMember.roles.highest.position ||
+  !jailRole.editable
+) {
+  return message.reply(
+    "That jail role must be below ZOMB's highest role."
+  );
+}
+
 
     try {
       // Find an existing jail channel or create one
