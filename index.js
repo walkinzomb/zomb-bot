@@ -2143,23 +2143,28 @@ for (const [trigger, data] of Object.entries(guildAutoresponders)) {
 // ZOMB LOG CHANNEL SETUP
 // ==========================================
 
+
+// ==========================================
+// ZOMB LOG CHANNEL SETUP
+// ==========================================
+
 if (
   command === "~logs" &&
   (args[1] || "").toLowerCase() === "setup"
 ) {
   console.log("[ZOMB LOG SETUP] Command reached");
 
-  if (!hasCommandPermission(
-    PermissionsBitField.Flags.ManageGuild
-  )) {
- if (
-  message.author.id !== message.guild.ownerId &&
-  !message.member.permissions.has(
-    PermissionsBitField.Flags.ManageGuild
-  )
-) {
-  return message.reply("You need Manage Server permission to set up logs.");
-}
+  if (
+    message.author.id !== message.guild.ownerId &&
+    !message.member.permissions.has(
+      PermissionsBitField.Flags.ManageGuild
+    )
+  ) {
+    return message.reply(
+      "You need Manage Server permission to set up logs."
+    );
+  }
+
 
   const guild = message.guild;
   const guildId = guild.id;
