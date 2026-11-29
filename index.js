@@ -3089,6 +3089,75 @@ if (command === "~tictactoe" || command === "~ttt") {
 }
 
 
+  // ==========================================
+  // ZOMB LOCK / UNLOCK COMMANDS
+  // ==========================================
+
+  if (
+    command === "~lock" ||
+    command === "~l" ||
+    command === "~unlock" ||
+    command === "~ul"
+  ) {
+    if (!message.member.permissions.has(
+      PermissionsBitField.Flags.ManageChannels
+    )) {
+      return message.reply(
+        "You need Manage Channels permission to use this command."
+      );
+    }
+
+    const botMember = await message.guild.members.fetchMe();
+
+    if (!botMember.permissions.has(
+      PermissionsBitField.Flags.ManageChannels
+    )) {
+      return message.reply(
+        "ZOMB needs Manage Channels permission to lock and unlock channels."
+      );
+    }
+
+    const channel = message.channel;
+
+    if (!channel.permissionOverwrites) {
+      return message.reply(
+        "This channel cannot be locked or unlocked."
+      );
+    }
+
+    const everyoneRole = message.guild.roles.everyone;
+    const isLock = command === "~lock" || command === "~l";
+
+    try {
+      if (isLock) {
+        await channel.permissionOverwrites.edit(everyoneRole, {
+          SendMessages: false,
+          SendMessagesInThreads: false
+        });
+
+        return message.reply(
+          `This channel has been locked. Members can no longer send messages.`
+        );
+      }
+
+      await channel.permissionOverwrites.edit(everyoneRole, {
+        SendMessages: null,
+        SendMessagesInThreads: null
+      });
+
+      return message.reply(
+        "This channel has been unlocked."
+      );
+
+    } catch (error) {
+      console.error("[ZOMB LOCK ERROR]", error);
+
+      return message.reply(
+        "ZOMB could not change this channel's permissions."
+      );
+    }
+  }
+
 // ==========================================
 // ZOMB MESSAGE CLEAR / PURGE COMMANDS
 // ==========================================
