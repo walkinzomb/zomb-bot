@@ -5097,11 +5097,12 @@ return message.reply(
   }
   }
   
-  // ==========================================
+   // ==========================================
   // HELP
   // ==========================================
 
-  return message.reply(
+  if (command === "~help") {
+    return message.reply(
     "**ZOMB GENERAL COMMANDS**\n\n" +
     "`/ping` — Check bot response\n" +
     "`/help` — Display bot commands\n\n" +
