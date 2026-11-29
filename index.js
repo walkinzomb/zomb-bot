@@ -2050,6 +2050,44 @@ function saveServerLogs() {
 }
 
 
+// ==========================================
+// ZOMB FORCE NAME STORAGE
+// ==========================================
+
+const FORCE_NAMES_FILE =
+  process.env.FORCE_NAMES_FILE ||
+  path.join("/data", "force-names.json");
+
+function loadForceNames() {
+  try {
+    return JSON.parse(
+      fs.readFileSync(FORCE_NAMES_FILE, "utf8")
+    );
+  } catch {
+    return {};
+  }
+}
+
+let forceNames = loadForceNames();
+
+function saveForceNames() {
+  try {
+    fs.mkdirSync(path.dirname(FORCE_NAMES_FILE), {
+      recursive: true
+    });
+
+    fs.writeFileSync(
+      FORCE_NAMES_FILE,
+      JSON.stringify(forceNames, null, 2)
+    );
+
+    return true;
+  } catch (error) {
+    console.error("[ZOMB FORCE NAME SAVE ERROR]", error);
+    return false;
+  }
+}
+
 
 client.on("messageCreate", async message => {
   // Convert all plain-text prefix replies into embeds.
