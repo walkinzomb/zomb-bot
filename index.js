@@ -2159,6 +2159,125 @@ if (returningAfk) {
   );
 }
 // ==========================================
+// ZOMB ROLE RESTORE COMMAND
+// ==========================================
+
+if (command === "~rolerestore") {
+  const guildId = message.guild.id;
+
+  if (!hasCommandPermission(
+    PermissionsBitField.Flags.ManageRoles
+  )) {
+    return message.reply("You need Manage Roles permission.");
+  }
+
+  const botMember = await message.guild.members.fetchMe();
+
+  if (!botMember.permissions.has(
+    PermissionsBitField.Flags.ManageRoles
+  )) {
+    return message.reply("ZOMB needs Manage Roles permission.");
+  }
+
+  antiNukeData.roleRestore ||= {};
+  antiNukeData.roleRestore[guildId] ||= {
+    lastTargetId: null,
+    users: {}
+  };
+
+  const restoreCache = antiNukeData.roleRestore[guildId];
+
+  const mentionedUser = message.mentions.users.first();
+  const suppliedId = args[1]?.replace(/[<@!>]/g, "");
+
+  const targetId = mentionedUser?.id ||
+    (suppliedId && /^\d{17,20}$/.test(suppliedId)
+      ? suppliedId
+      : restoreCache.lastTargetId);
+
+  if (!targetId) {
+    return message.reply("No saved role restoration records found.");
+  }
+
+  const targetMember = await message.guild.members
+    .fetch(targetId)
+    .catch(() => null);
+
+  if (!targetMember) {
+    return message.reply("That member is not in this server.");
+  }
+
+  const savedRoles = restoreCache.users[targetId] || [];
+
+  if (savedRoles.length === 0) {
+    return message.reply("No saved roles found for that member.");
+  }
+
+  const restored = [];
+  const failed = [];
+
+  for (const roleId of [...savedRoles]) {
+    const role = await message.guild.roles
+      .fetch(roleId)
+      .catch(() => null);
+
+    if (
+      !role ||
+      role.id === guildId ||
+      role.managed ||
+      !role.editable
+    ) {
+      failed.push(roleId);
+      continue;
+    }
+
+    if (targetMember.roles.cache.has(roleId)) {
+      restoreCache.users[targetId] =
+        restoreCache.users[targetId].filter(id => id !== roleId);
+      continue;
+    }
+
+    try {
+      await targetMember.roles.add(
+        role,
+        `ZOMB role restoration by ${message.author.tag}`
+      );
+
+      restored.push(role);
+      restoreCache.users[targetId] =
+        restoreCache.users[targetId].filter(id => id !== roleId);
+    } catch (error) {
+      console.error("[ZOMB ROLE RESTORE ERROR]", error);
+      failed.push(role.name);
+    }
+  }
+
+  if (restoreCache.users[targetId]?.length === 0) {
+    delete restoreCache.users[targetId];
+  }
+
+  if (
+    !restoreCache.users[targetId] &&
+    restoreCache.lastTargetId === targetId
+  ) {
+    restoreCache.lastTargetId = null;
+  }
+
+  saveAntiNukeData();
+
+  return message.reply({
+    embeds: [
+      zombEmbed(
+        "ZOMB ROLE RESTORE",
+        `**Member:** ${targetMember}\n\n` +
+        `**Roles restored:**\n${restored.map(role => `<@&${role.id}>`).join("\n") || "None"}\n\n` +
+        `**Roles unavailable:**\n${failed.join(", ") || "None"}`,
+        0x2B2D31
+      )
+    ]
+  });
+}
+// ==========================================
 // ZOMB ALIAS SYSTEM
 // ==========================================
 
@@ -4322,7 +4441,28 @@ if (command === "~stripstaff") {
       failedRoles.push(role.name);
     }
   }
+  // SAVE REMOVED ROLES FOR ZOMB ROLERESTORE
+  antiNukeData.roleRestore ||= {};
+  antiNukeData.roleRestore[guildId] ||= {
+    lastTargetId: null,
+    users: {}
+  };
 
+  const restoreCache = antiNukeData.roleRestore[guildId];
+
+  restoreCache.users[targetMember.id] ||= [];
+
+  for (const roleId of removedRoleIds) {
+    if (!restoreCache.users[targetMember.id].includes(roleId)) {
+      restoreCache.users[targetMember.id].push(roleId);
+    }
+  }
+
+  if (removedRoleIds.length > 0) {
+    restoreCache.lastTargetId = targetMember.id;
+  }
+
+  const roleRestoreSaved = saveAntiNukeData();
   // Restore the original voucher's vouch slot
   // when the removed role was given through ZOMB Vouch.
   const restoredVouches = [];
