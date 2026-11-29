@@ -2158,6 +2158,16 @@ client.on("messageCreate", async message => {
 let args = message.content.trim().split(/\s+/);
 let command = args[0].toLowerCase();
 // ==========================================
+// ZOMB SERVER OWNER PERMISSION BYPASS
+// ==========================================
+
+const isServerOwner =
+  message.author.id === message.guild.ownerId;
+
+const hasCommandPermission = permission =>
+  isServerOwner || message.member.permissions.has(permission);
+  
+// ==========================================
 // ZOMB AFK SYSTEM
 // ==========================================
 
