@@ -2048,7 +2048,43 @@ function saveServerLogs() {
     return false;
   }
 }
+// ==========================================
+// ZOMB FORCE NAME STORAGE
+// ==========================================
 
+const FORCE_NAMES_FILE =
+  process.env.FORCE_NAMES_FILE ||
+  path.join("/data", "force-names.json");
+
+function loadForceNames() {
+  try {
+    return JSON.parse(
+      fs.readFileSync(FORCE_NAMES_FILE, "utf8")
+    );
+  } catch {
+    return {};
+  }
+}
+
+let forceNames = loadForceNames();
+
+function saveForceNames() {
+  try {
+    fs.mkdirSync(path.dirname(FORCE_NAMES_FILE), {
+      recursive: true
+    });
+
+    fs.writeFileSync(
+      FORCE_NAMES_FILE,
+      JSON.stringify(forceNames, null, 2)
+    );
+
+    return true;
+  } catch (error) {
+    console.error("[ZOMB FORCE NAME SAVE ERROR]", error);
+    return false;
+  }
+}
 client.on("messageCreate", async message => {
   // Convert all plain-text prefix replies into embeds.
   const originalMessageReply = message.reply.bind(message);
@@ -2072,6 +2108,101 @@ client.on("messageCreate", async message => {
   
 let args = message.content.trim().split(/\s+/);
 let command = args[0].toLowerCase();
+
+// ==========================================
+// ZOMB FORCE NAME TOGGLE
+// ==========================================
+
+if (command === "~fn" || command === "~forcename") {
+  if (
+    !message.member.permissions.has(
+      PermissionsBitField.Flags.ManageNicknames
+    )
+  ) {
+    return message.reply("You need the Manage Nicknames permission.");
+  }
+
+  const target =
+    message.mentions.members.first() ||
+    await message.guild.members.fetch(args[1]).catch(() => null);
+
+  if (!target) {
+    return message.reply(
+      "Usage: `~fn @user NewName` or `~forcename @user NewName`"
+    );
+  }
+
+  if (target.id === message.author.id) {
+    return message.reply("You cannot force your own nickname.");
+  }
+
+  const botMember = message.guild.members.me;
+
+  if (
+    target.id === message.guild.ownerId ||
+    target.roles.highest.position >= message.member.roles.highest.position ||
+    target.roles.highest.position >= botMember.roles.highest.position
+  ) {
+    return message.reply(
+      "You cannot change the nickname of this member because of role hierarchy."
+    );
+  }
+
+  const guildId = message.guild.id;
+  const userId = target.id;
+
+  if (!forceNames[guildId]) {
+    forceNames[guildId] = {};
+  }
+
+  // RESET AN EXISTING ZOMB FORCE NAME
+  if (forceNames[guildId][userId]) {
+    try {
+      await target.setNickname(null, `ZOMB force name reset by ${message.author.tag}`);
+
+      delete forceNames[guildId][userId];
+      saveForceNames();
+
+      return message.reply(
+        `Reset **${target.user.tag}** back to their normal Discord username.`
+      );
+    } catch (error) {
+      console.error("[ZOMB FORCE NAME RESET ERROR]", error);
+      return message.reply("I could not reset this member's nickname.");
+    }
+  }
+
+  // APPLY A NEW FORCE NAME
+  const newName = args.slice(2).join(" ").trim();
+
+  if (!newName) {
+    return message.reply(
+      "Provide a name. Example: `~fn @user ZOMB`"
+    );
+  }
+
+  if (newName.length > 32) {
+    return message.reply("Nicknames cannot exceed 32 characters.");
+  }
+
+  try {
+    await target.setNickname(
+      newName,
+      `ZOMB force name applied by ${message.author.tag}`
+    );
+
+    forceNames[guildId][userId] = newName;
+    saveForceNames();
+
+    return message.reply(
+      `**${target.user.tag}** has been force-named **${newName}**.`
+    );
+  } catch (error) {
+    console.error("[ZOMB FORCE NAME ERROR]", error);
+    return message.reply("I could not change this member's nickname.");
+  }
+}
+
 // ==========================================
 // ZOMB SET BANNER
 // ==========================================
