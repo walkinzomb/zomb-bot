@@ -2128,14 +2128,14 @@ for (const [trigger, data] of Object.entries(guildAutoresponders)) {
     data.strict &&
     messageContent === normalizedTrigger
   ) {
-    return message.reply(data.response);
+    return originalMessageReply(data.response);
   }
 
   if (
     !data.strict &&
     messageContent.includes(normalizedTrigger)
   ) {
-    return message.reply(data.response);
+    return originalMessageReply(data.response);
   }
 }
 // ==========================================
