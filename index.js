@@ -5164,8 +5164,9 @@ return message.reply(
     "**ZOMB SERVER WHITELIST COMMANDS**\n\n" +
     "`~an whitelist server SERVER_ID` — Authorize a server\n" +
     "`~an whitelist server remove SERVER_ID` — Remove server authorization\n" +
-    "`~an whitelist server list` — View authorized servers"
-  );
+        "`~an whitelist server list` — View authorized servers"
+    );
+  }
 });
 
 
