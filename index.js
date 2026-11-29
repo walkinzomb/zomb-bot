@@ -2383,25 +2383,25 @@ if (message.guild) {
 
   
 
+
 // ==========================================
 // ZOMB TICKET COMMANDS
 // ==========================================
 
 if (command === "~ticket") {
   const ticketAction = (args[1] || "").toLowerCase();
-  const TicketGuildId = message.guild.id;
+  const ticketGuildId = message.guild.id;
 
-  // ADMIN PERMISSION CHECK
-if (!hasCommandPermission(
-  PermissionsBitField.Flags.ManageChannels
-)) {
+  if (!hasCommandPermission(
+    PermissionsBitField.Flags.ManageChannels
+  )) {
     return message.reply(
-      "You need Administrator permission to manage the ticket system."
+      "You need Manage Channels permission to manage the ticket system."
     );
   }
 
   // TICKET PANEL SETUP
-  if (action === "setup") {
+  if (ticketAction === "setup") {
     const ticketEmbed = new EmbedBuilder()
       .setColor(0x2b2d31)
       .setTitle("ZOMB SUPPORT")
@@ -2424,20 +2424,21 @@ if (!hasCommandPermission(
     });
 
     return;
+  }
 
   // TICKET ROLE SETTINGS
-  if (action === "role") {
+  if (ticketAction === "role") {
     const roleAction = (args[2] || "").toLowerCase();
     const role = message.mentions.roles.first();
 
-    if (!ticketData[guildId]) {
-      ticketData[guildId] = {
+    if (!ticketData[ticketGuildId]) {
+      ticketData[ticketGuildId] = {
         staffRoles: []
       };
     }
 
-    if (!Array.isArray(ticketData[guildId].staffRoles)) {
-      ticketData[guildId].staffRoles = [];
+    if (!Array.isArray(ticketData[ticketGuildId].staffRoles)) {
+      ticketData[ticketGuildId].staffRoles = [];
     }
 
     if (!role) {
@@ -2446,16 +2447,18 @@ if (!hasCommandPermission(
       );
     }
 
-    // REMOVE ROLE
     if (roleAction === "remove") {
-      if (!ticketData[guildId].staffRoles.includes(role.id)) {
+      if (!ticketData[ticketGuildId].staffRoles.includes(role.id)) {
         return message.reply("That role does not have ticket access.");
       }
 
-      ticketData[guildId].staffRoles =
-        ticketData[guildId].staffRoles.filter(id => id !== role.id);
+      const oldRoles = [...ticketData[ticketGuildId].staffRoles];
+
+      ticketData[ticketGuildId].staffRoles =
+        oldRoles.filter(id => id !== role.id);
 
       if (!saveTicketData()) {
+        ticketData[ticketGuildId].staffRoles = oldRoles;
         return message.reply("Could not save the ticket role settings.");
       }
 
@@ -2464,22 +2467,21 @@ if (!hasCommandPermission(
       );
     }
 
-    // ADD ROLE
     if (roleAction) {
       return message.reply(
         "Usage: `~ticket role @role` or `~ticket role remove @role`"
       );
     }
 
-    if (ticketData[guildId].staffRoles.includes(role.id)) {
+    if (ticketData[ticketGuildId].staffRoles.includes(role.id)) {
       return message.reply("That role already has ticket access.");
     }
 
-    ticketData[guildId].staffRoles.push(role.id);
+    ticketData[ticketGuildId].staffRoles.push(role.id);
 
     if (!saveTicketData()) {
-      ticketData[guildId].staffRoles =
-        ticketData[guildId].staffRoles.filter(id => id !== role.id);
+      ticketData[ticketGuildId].staffRoles =
+        ticketData[ticketGuildId].staffRoles.filter(id => id !== role.id);
 
       return message.reply("Could not save the ticket role settings.");
     }
@@ -2493,6 +2495,7 @@ if (!hasCommandPermission(
     "Ticket commands: `~ticket setup`, `~ticket role @role`, `~ticket role remove @role`"
   );
 }
+
 
 
 
