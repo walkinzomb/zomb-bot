@@ -2041,6 +2041,29 @@ if (
   });
 }
 // ==========================================
+// ZOMB ALIAS EXECUTION
+// ==========================================
+
+if (message.guild) {
+  const aliasName = command.replace(/^~/, "").toLowerCase();
+  const aliasTemplate = aliases[message.guild.id]?.[aliasName];
+
+  if (aliasTemplate) {
+    const originalArguments = args.slice(1);
+
+    const expandedCommand = aliasTemplate.replace(
+      /\{(\d+)\}/g,
+      (_, index) => originalArguments[Number(index)] || ""
+    );
+
+    const expandedParts = expandedCommand.trim().split(/\s+/);
+
+    command = ("~" + expandedParts[0].replace(/^~/, "")).toLowerCase();
+
+    args = [command, ...expandedParts.slice(1)];
+  }
+}
+// ==========================================
 // ZOMB SERVER OWNER PERMISSION BYPASS
 // ==========================================
 
@@ -2227,28 +2250,7 @@ if (command === "~alias") {
 }
 
 
-// ==========================================
-// ALIAS EXECUTION
-// ==========================================
 
-if (message.guild) {
-  const aliasName = command.replace(/^~/, "").toLowerCase();
-  const aliasTemplate = aliases[message.guild.id]?.[aliasName];
-
-  if (aliasTemplate) {
-    const originalArguments = args.slice(1);
-
-    const expandedCommand = aliasTemplate.replace(
-      /\{(\d+)\}/g,
-      (_, index) => originalArguments[Number(index)] || ""
-    );
-
-    const expandedParts = expandedCommand.trim().split(/\s+/);
-
-    command = ("~" + expandedParts[0]).toLowerCase();
-    args = [command, ...expandedParts.slice(1)];
-  }
-}
 
 
   
