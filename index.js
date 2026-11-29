@@ -2772,24 +2772,79 @@ if (
   // ROLE TOGGLE
   // ==========================================
 
-  const targetId =
-    message.mentions.users.first()?.id ||
-    args[1]?.replace(/[<@!>]/g, "");
+   // ==========================================
+  // MEMBER NAME / MENTION SEARCH
+  // ==========================================
 
-  const roleInput =
-    message.mentions.roles.first()?.id ||
-    args.slice(2).join(" ").trim();
+  let targetMember = null;
+  let roleInput = "";
 
-  if (!targetId || !roleInput) {
-    return message.reply("Usage: `~r @user Role Name`");
+  const mentionedMember = message.mentions.members.first();
+
+  if (mentionedMember) {
+    targetMember = mentionedMember;
+
+    roleInput = message.mentions.roles.first()?.id ||
+      args.slice(2).join(" ").trim();
+  } else {
+    await message.guild.members.fetch();
+
+    const normalizeName = name =>
+      name.toLowerCase().trim();
+
+    // Try matching multi-word member names first.
+    for (let i = args.length - 1; i >= 2; i--) {
+      const memberName = args.slice(1, i).join(" ");
+      const remainingRole = args.slice(i).join(" ");
+
+      if (!remainingRole) continue;
+
+      const searchName = normalizeName(memberName);
+
+      const exactMatches = message.guild.members.cache.filter(member =>
+        [
+          member.displayName,
+          member.user.username,
+          member.user.globalName,
+          member.user.tag
+        ].filter(Boolean).some(name =>
+          normalizeName(name) === searchName
+        )
+      );
+
+      const partialMatches = message.guild.members.cache.filter(member =>
+        [
+          member.displayName,
+          member.user.username,
+          member.user.globalName,
+          member.user.tag
+        ].filter(Boolean).some(name =>
+          normalizeName(name).includes(searchName)
+        )
+      );
+
+      const matches = exactMatches.size > 0
+        ? exactMatches
+        : partialMatches;
+
+      if (matches.size === 1) {
+        targetMember = matches.first();
+        roleInput = remainingRole;
+        break;
+      }
+
+      if (matches.size > 1) {
+        return message.reply(
+          `Multiple members match "${memberName}". Please use a mention.`
+        );
+      }
+    }
   }
 
-  const targetMember = await message.guild.members
-    .fetch(targetId)
-    .catch(() => null);
-
-  if (!targetMember) {
-    return message.reply("I couldn't find that member in this server.");
+  if (!targetMember || !roleInput) {
+    return message.reply(
+      "Usage: `~r @user Role Name` or `~r username Role Name`"
+    );
   }
 
   const role = findRole(roleInput);
