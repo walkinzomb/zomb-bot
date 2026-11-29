@@ -2152,7 +2152,11 @@ const hasCommandPermission = permission =>
 // ZOMB AUTORESPONDER COMMAND
 // ==========================================
 
-if (command === "~autoresponder" || command === "~ar") {
+if (
+  command === "~autoresponder" ||
+  command === "~ar" ||
+  command === "~ars"
+) {
   if (!hasCommandPermission(
     PermissionsBitField.Flags.ManageGuild
   )) {
@@ -2164,31 +2168,54 @@ if (command === "~autoresponder" || command === "~ar") {
 
   autoresponders[guildId] ||= {};
 
+  
   // ADD AUTORESPONDER
   if (action === "add") {
-    const triggerInput = (args[2] || "").toLowerCase();
-    const response = args.slice(3).join(" ").trim();
+    const rawInput = message.content
+      .replace(/^~(?:autoresponder|ar|ars)\s+add\s+/i, "")
+      .trim();
 
-    const strict = triggerInput.endsWith("__strict");
-    const nonStrict = triggerInput.endsWith("__non-strict");
+    const commaIndex = rawInput.indexOf(",");
 
-    if (!strict && !nonStrict) {
+    if (commaIndex === -1) {
       return message.reply(
-        "Use `__strict` or `__non-strict` after your trigger."
+        "Usage: `~ars add trigger, response __strict`"
       );
     }
 
-    const trigger = triggerInput
-      .replace(/__(strict|non-strict)$/, "");
+    const trigger = rawInput
+      .slice(0, commaIndex)
+      .trim()
+      .toLowerCase();
+
+    let response = rawInput
+      .slice(commaIndex + 1)
+      .trim();
+
+    const modeMatch = response.match(/__(strict|non-strict)\s*$/i);
+
+    if (!modeMatch) {
+      return message.reply(
+        "Add `__strict` or `__non-strict` at the end of your message."
+      );
+    }
+
+    const strict = modeMatch[1].toLowerCase() === "strict";
+
+    response = response
+      .slice(0, modeMatch.index)
+      .trim();
 
     if (!trigger || !response) {
       return message.reply(
-        "Usage: `~autoresponder add hello__strict Hey there!`"
+        "You must provide both a trigger and a response."
       );
     }
 
     if (autoresponders[guildId][trigger]) {
-      return message.reply("That autoresponder already exists. Remove it first.");
+      return message.reply(
+        "That autoresponder already exists. Remove it first."
+      );
     }
 
     autoresponders[guildId][trigger] = {
@@ -2206,20 +2233,6 @@ if (command === "~autoresponder" || command === "~ar") {
     );
   }
 
-  // REMOVE AUTORESPONDER
-  if (action === "remove" || action === "delete") {
-    const triggerInput = (args[2] || "").toLowerCase();
-    const trigger = triggerInput.replace(/__(strict|non-strict)$/, "");
-
-    if (!trigger || !autoresponders[guildId][trigger]) {
-      return message.reply("That autoresponder does not exist.");
-    }
-
-    delete autoresponders[guildId][trigger];
-    saveAutoresponders();
-
-    return message.reply(`Autoresponder **${trigger}** has been removed.`);
-  }
 
   // LIST AUTORESPONDERS
   if (action === "list") {
