@@ -3235,27 +3235,40 @@ if (
 
   await message.guild.roles.fetch();
 
+  
   // ==========================================
   // VIEW ALL SERVER ROLES
   // ==========================================
 
- if (command === "~roles") {
+  if (command === "~roles") {
+    // Fetch all members so role counts are accurate.
+    await message.guild.members.fetch();
+
     const roles = message.guild.roles.cache
       .filter(role => role.id !== message.guild.id)
       .sort((a, b) => b.position - a.position);
 
-    const description = roles.map(role =>
-      `**${role.name}** [${role.members.size} members]`
-    );
+    const description = roles.map(role => {
+      const memberCount = message.guild.members.cache.filter(
+        member => member.roles.cache.has(role.id)
+      ).size;
+
+      return `**${role.name}** [${memberCount} members]`;
+    });
 
     const embed = new EmbedBuilder()
       .setColor(0x2b2d31)
       .setTitle("ZOMB SERVER ROLES")
-      .setDescription(description.join("\n") || "No roles found.")
-      .setFooter({ text: `Total roles: ${roles.size}` });
+      .setDescription(
+        description.join("\n") || "No roles found."
+      )
+      .setFooter({
+        text: `Total roles: ${roles.size}`
+      });
 
     return message.reply({ embeds: [embed] });
   }
+
 
   // ==========================================
   // ROLE PERMISSIONS
