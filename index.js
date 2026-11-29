@@ -2238,7 +2238,7 @@ let args = message.content.trim().split(/\s+/);
 let command = args[0].toLowerCase();
 
 // ==========================================
-// ZOMB MEMBER STATS COMMAND
+// ZOMB MEMBER + SERVER STATS COMMANDS
 // ==========================================
 
 if (
@@ -2262,6 +2262,109 @@ if (
   const attachment = new AttachmentBuilder(
     image,
     { name: "zomb-stats.png" }
+  );
+
+  return message.reply({
+    files: [attachment]
+  });
+}
+
+// ==========================================
+// ZOMB SERVER STATS COMMAND
+// ==========================================
+
+if (command === "~st") {
+  const guildStats =
+    statsData.guilds[message.guild.id] || {
+      members: {},
+      channels: {}
+    };
+
+  const members = Object.entries(guildStats.members);
+
+  const totalMessages = members.reduce(
+    (sum, [, data]) => sum + (data.messages || 0),
+    0
+  );
+
+  const totalVoiceSeconds = members.reduce(
+    (sum, [, data]) => sum + (data.voiceSeconds || 0),
+    0
+  );
+
+  const activeMembers = members.length;
+
+  const canvas = createCanvas(1000, 600);
+  const ctx = canvas.getContext("2d");
+
+  drawZombBackground(ctx, 1000, 600);
+
+  ctx.fillStyle = "#00D9FF";
+  ctx.font = "bold 38px sans-serif";
+  ctx.fillText("ZOMB", 40, 65);
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "22px sans-serif";
+  ctx.fillText("SERVER ACTIVITY REPORT", 175, 65);
+
+  ctx.fillStyle = "#8A9BA8";
+  ctx.font = "17px sans-serif";
+  ctx.fillText(message.guild.name.toUpperCase(), 40, 110);
+
+  drawZombCard(
+    ctx, 40, 160, 210, 110,
+    "Total Members Tracked", activeMembers
+  );
+
+  drawZombCard(
+    ctx, 270, 160, 210, 110,
+    "Total Messages", totalMessages
+  );
+
+  drawZombCard(
+    ctx, 500, 160, 210, 110,
+    "Voice Hours", (totalVoiceSeconds / 3600).toFixed(1)
+  );
+
+  drawZombCard(
+    ctx, 730, 160, 230, 110,
+    "Text Channels", Object.keys(guildStats.channels).length
+  );
+
+  const topMembers = members
+    .sort((a, b) => (b[1].messages || 0) - (a[1].messages || 0))
+    .slice(0, 5);
+
+  ctx.fillStyle = "#00D9FF";
+  ctx.font = "bold 22px sans-serif";
+  ctx.fillText("TOP MESSAGE CONTRIBUTORS", 40, 335);
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "17px sans-serif";
+
+  topMembers.forEach(([userId, data], index) => {
+    ctx.fillText(
+      `${index + 1}. ${userId}  |  ${data.messages || 0} messages`,
+      50,
+      380 + index * 35
+    );
+  });
+
+  ctx.fillStyle = "#00D9FF";
+  ctx.font = "bold 18px sans-serif";
+  ctx.fillText("ZOMB NETWORK // SERVER TRACKING", 40, 550);
+
+  ctx.fillStyle = "#667784";
+  ctx.font = "13px sans-serif";
+  ctx.fillText(
+    `GENERATED ${new Date().toLocaleString()}`,
+    40,
+    575
+  );
+
+  const attachment = new AttachmentBuilder(
+    canvas.toBuffer("image/png"),
+    { name: "zomb-server-stats.png" }
   );
 
   return message.reply({
