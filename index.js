@@ -3080,6 +3080,7 @@ if (command === "~tictactoe" || command === "~ttt") {
   });
 }
 
+
 // ==========================================
 // ZOMB MESSAGE CLEAR / PURGE COMMANDS
 // ==========================================
@@ -3103,17 +3104,59 @@ if (
     return message.reply("ZOMB needs Manage Messages permission.");
   }
 
-  const amount = Number(args[1]);
-
-  if (!Number.isInteger(amount) || amount < 1 || amount > 100) {
-    return message.reply(
-      "Usage: `~bc 10`, `~c 10`, or `~purge 10`\nYou can clear between 1 and 100 messages."
-    );
-  }
-
   try {
-    const deleted = await message.channel.bulkDelete(amount + 1, true);
 
+    // BOT CLEANER: AUTOMATICALLY DELETE BOT MESSAGES
+    if (command === "~bc") {
+      let deletedCount = 0;
+      let lastMessageId;
+
+      while (true) {
+        const options = { limit: 100 };
+
+        if (lastMessageId) {
+          options.before = lastMessageId;
+        }
+
+        const messages = await message.channel.messages.fetch(options);
+
+        if (messages.size === 0) break;
+
+        lastMessageId = messages.last().id;
+
+        const botMessages = messages.filter(
+          msg => msg.author.bot && msg.id !== message.id
+        );
+
+        if (botMessages.size > 0) {
+          const deleted = await message.channel.bulkDelete(botMessages, true);
+          deletedCount += deleted.size;
+        }
+
+        if (messages.size < 100) break;
+      }
+
+      const confirmation = await message.channel.send(
+        `Successfully cleared **${deletedCount} bot messages**.`
+      );
+
+      setTimeout(() => {
+        confirmation.delete().catch(() => {});
+      }, 5000);
+
+      return;
+    }
+
+    // NORMAL NUMBER-BASED PURGE
+    const amount = Number(args[1]);
+
+    if (!Number.isInteger(amount) || amount < 1 || amount > 100) {
+      return message.reply(
+        "Usage: `~c 10` or `~purge 10`\nYou can clear between 1 and 100 messages."
+      );
+    }
+
+    const deleted = await message.channel.bulkDelete(amount + 1, true);
     const cleared = Math.max(deleted.size - 1, 0);
 
     const confirmation = await message.channel.send(
@@ -3131,6 +3174,7 @@ if (
 
   return;
 }
+
 
 // ==========================================
 // MODERATION TARGET HELPER
