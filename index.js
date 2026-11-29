@@ -2125,7 +2125,7 @@ if (command === "~fn" || command === "~forcename") {
   }
 
   // GET NAME AFTER THE MEMBER MENTION OR ID
-  const nameStart = mentionedMember ? 1 : 2;
+ const nameStart = mentionedMember ? 2 : 2;
   const newName = args.slice(nameStart).join(" ").trim();
 
   // RESET WHEN NO NAME IS PROVIDED
