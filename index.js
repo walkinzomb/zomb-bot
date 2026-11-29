@@ -2110,7 +2110,7 @@ client.on("messageCreate", async message => {
   });
 
   if (!message.guild || message.author.bot) return;
-
+recordMessageStat(message);
   
 let args = message.content.trim().split(/\s+/);
 let command = args[0].toLowerCase();
@@ -6812,6 +6812,99 @@ client.on("webhooksUpdate", async channel => {
     `**Channel:** ${channel}\nWebhook configuration was changed.`
   );
 });
+
+ // ==========================================
+ // ZOMB STATISTICS STORAGE
+ // ==========================================
+
+const STATS_FILE =
+  process.env.STATS_FILE ||
+  path.join("/data", "zomb-stats.json");
+
+function loadStats() {
+  try {
+    return JSON.parse(
+      fs.readFileSync(STATS_FILE, "utf8")
+    );
+  } catch {
+    return {
+      guilds: {}
+    };
+  }
+}
+
+let statsData = loadStats();
+
+function saveStats() {
+  try {
+    fs.mkdirSync(path.dirname(STATS_FILE), {
+      recursive: true
+    });
+
+    fs.writeFileSync(
+      STATS_FILE,
+      JSON.stringify(statsData, null, 2)
+    );
+  } catch (error) {
+    console.error("[ZOMB STATS SAVE ERROR]", error);
+  }
+}
+
+function getMemberStats(guildId, userId) {
+  if (!statsData.guilds[guildId]) {
+    statsData.guilds[guildId] = {
+      members: {},
+      channels: {}
+    };
+  }
+
+  const guild = statsData.guilds[guildId];
+
+  if (!guild.members[userId]) {
+    guild.members[userId] = {
+      messages: 0,
+      voiceSeconds: 0,
+      daily: {},
+      textChannels: {},
+      voiceChannels: {}
+    };
+  }
+
+  return guild.members[userId];
+}
+
+function recordMessageStat(message) {
+  if (!message.guild || message.author.bot) return;
+
+  const member = getMemberStats(
+    message.guild.id,
+    message.author.id
+  );
+
+  const day = new Date().toISOString().slice(0, 10);
+
+  member.messages++;
+
+  if (!member.daily[day]) {
+    member.daily[day] = {
+      messages: 0,
+      voiceSeconds: 0
+    };
+  }
+
+  member.daily[day].messages++;
+
+  member.textChannels[message.channel.id] =
+    (member.textChannels[message.channel.id] || 0) + 1;
+
+  statsData.guilds[message.guild.id].channels[
+    message.channel.id
+  ] = (statsData.guilds[message.guild.id].channels[
+    message.channel.id
+  ] || 0) + 1;
+
+  saveStats();
+}
 
 // ==========================================
 // START ZOMB
