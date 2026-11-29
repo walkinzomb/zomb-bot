@@ -3259,7 +3259,8 @@ const validModerationTarget =
 if (
   command === "~ban" ||
   command === "~hardban" ||
-  command === "~foreverban"
+  command === "~foreverban" ||
+  command === "~hb"
 ) {
   if (
     !hasCommandPermission(
@@ -3321,9 +3322,10 @@ if (
     return message.reply("ZOMB could not find that Discord user.");
   }
 
-  const hardBan =
-    command === "~hardban" ||
-    command === "~foreverban";
+ const hardBan =
+  command === "~hardban" ||
+  command === "~foreverban" ||
+  command === "~hb";
 
   const reason =
     args.slice(2).join(" ") ||
