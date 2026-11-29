@@ -4114,19 +4114,29 @@ if (
 
     if (!targetUser) {
       return message.reply(
-        "**ZOMB VOUCH COMMANDS**\n\n" +
-        "`~vouch @member` — Start a Staff or Admin vouch.\n" +
-        "`~vouchlist` — View your vouch usage.\n" +
-        "`~stripstaff` — Remove a previous vouch and its assigned role.\n\n" +
-        "**VOUCH LIMITS**\n" +
-        "Staff: 3 vouches\n" +
-        "Admin: 2 vouches\n\n" +
-        "**HOW IT WORKS**\n" +
-        "1. Mention a member with `~vouch @member`.\n" +
-        "2. Select Staff or Admin.\n" +
-        "3. Select the role you want to give.\n" +
-        "4. ZOMB assigns the role and records the vouch."
-      );
+  "**ZOMB VOUCH COMMANDS**\n\n" +
+  "`~vouch @member` — Start a Staff or Admin vouch.\n" +
+  "`~vouch add staff @role` — Add an eligible Staff role.\n" +
+  "`~vouch add admin @role` — Add an eligible Admin role.\n" +
+  "`~vouchlist` — View personal usage and server vouch records.\n\n" +
+
+  "**STAFF MANAGEMENT**\n\n" +
+  "`~stripstaff @member` — Remove powerful-permission roles and restore the original voucher's slot.\n\n" +
+
+  "**VOUCH RESET**\n\n" +
+  "`~vouchreset @member` — Reset one member's vouch records.\n" +
+  "`~vouchreset all` — Reset all server vouch records.\n\n" +
+
+  "**VOUCH LIMITS**\n" +
+  "Staff: 3 vouches\n" +
+  "Admin: 2 vouches\n\n" +
+
+  "**HOW IT WORKS**\n" +
+  "1. Mention a member with `~vouch @member`.\n" +
+  "2. Select Staff or Admin.\n" +
+  "3. Select the role you want to give.\n" +
+  "4. ZOMB assigns the role and records the vouch."
+);
     }
 
     if (
@@ -4406,10 +4416,16 @@ if (command === "~stripstaff") {
 
     if (!resetAll && !target) {
       return message.reply(
-        "**ZOMB VOUCH RESET**\n\n" +
-        "`~vouchreset @member` — Reset one trusted member's vouches.\n" +
-        "`~vouchreset all` — Reset everyone's vouches."
-      );
+  "**ZOMB VOUCH SYSTEM**\n\n" +
+  "`~vouch @member` — Start a Staff or Admin vouch.\n" +
+  "`~vouch add staff @role` — Add an eligible Staff role.\n" +
+  "`~vouch add admin @role` — Add an eligible Admin role.\n" +
+  "`~vouchlist` — View vouch usage and records.\n" +
+  "`~stripstaff @member` — Strip powerful-permission roles and restore the original voucher's slot.\n\n" +
+  "**VOUCH RESET**\n\n" +
+  "`~vouchreset @member` — Reset one member's vouch records.\n" +
+  "`~vouchreset all` — Reset all server vouch records."
+);
     }
 
     const guildId = message.guild.id;
