@@ -152,9 +152,7 @@ function createZombDashboard(guild, member, stats) {
   ctx.font = "20px sans-serif";
   ctx.fillText("MEMBER ACTIVITY REPORT", 160, 55);
 
-  ctx.fillStyle = "#8A9BA8";
-  ctx.font = "15px sans-serif";
-  ctx.fillText(guild.name.toUpperCase(), 40, 95);
+  
 
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "bold 25px sans-serif";
