@@ -423,10 +423,9 @@ const client = new Client({
 function zombEmbed(title, description, color = 0x2B2D31) {
   return new EmbedBuilder()
     .setColor(color)
-    .setTitle(`ZOMB | ${title}`)
+    .setTitle(title)
     .setDescription(String(description).slice(0, 4000))
-    .setFooter({ text: "ZOMB SECURITY" })
-    .setTimestamp();
+    .setFooter({ text: "ZOMB" });
 }
 
 function zombPayload(payload, title = "SYSTEM MESSAGE") {
