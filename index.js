@@ -22,10 +22,18 @@ const {
 
 const { createCanvas, GlobalFonts } = require("@napi-rs/canvas");
 
-console.log(
-  "[ZOMB FONTS]",
-  GlobalFonts.families.map(font => font.family)
+const fontPath = path.join(
+  __dirname,
+  "node_modules",
+  "@fontsource",
+  "roboto",
+  "files",
+  "roboto-latin-400-normal.woff2"
 );
+
+GlobalFonts.registerFromPath(fontPath, "Roboto");
+
+console.log("[ZOMB] Roboto font registered:", GlobalFonts.has("Roboto"));
 
 // ==========================================
 // ZOMB DASHBOARD IMAGE RENDERER
