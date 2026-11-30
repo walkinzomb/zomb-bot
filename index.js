@@ -2481,7 +2481,7 @@ drawZombActivityChart(
     50,
     380 + index * 35
   );
-});
+
 
   ctx.fillStyle = "#00D9FF";
   ctx.font = "bold 18px sans-serif";
