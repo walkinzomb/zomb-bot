@@ -1679,64 +1679,58 @@ function buildVoiceControlPanel(channelId) {
   const embed = new EmbedBuilder()
     .setColor(0x2B2D31)
     .setAuthor({
-      name: "Voice Channel Controls",
+      name: "VoiceMaster Interface",
       iconURL: client.user.displayAvatarURL()
     })
     .setDescription(
-      "Manage your personal voice channel using the controls below.\n\n" +
-      "**Channel Settings**\n" +
-      "Rename — Change your channel name\n" +
-      "User Limit — Set the maximum number of members\n\n" +
-      "**Access Controls**\n" +
-      "Lock / Unlock — Manage who can join\n" +
-      "Hide / Unhide — Manage channel visibility\n\n" +
-      "**Member Management**\n" +
-      "Kick Member — Remove a member from your channel\n" +
-      "Transfer — Give channel ownership to another member"
+      "**Privacy**\n" +
+      "Manage access and visibility of your voice channel.\n\n" +
+      "**Channel Management**\n" +
+      "Adjust settings, claim ownership, transfer ownership, or disconnect members."
     );
 
   const row1 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
-      .setCustomId(`zomb_vc|rename|${channelId}`)
-      .setLabel("Rename")
-      .setStyle(ButtonStyle.Primary),
-
-    new ButtonBuilder()
-      .setCustomId(`zomb_vc|limit|${channelId}`)
-      .setLabel("User Limit")
-      .setStyle(ButtonStyle.Primary),
-
-    new ButtonBuilder()
       .setCustomId(`zomb_vc|lock|${channelId}`)
-      .setLabel("Lock")
+      .setEmoji("🔒")
       .setStyle(ButtonStyle.Secondary),
 
     new ButtonBuilder()
       .setCustomId(`zomb_vc|unlock|${channelId}`)
-      .setLabel("Unlock")
+      .setEmoji("🔓")
+      .setStyle(ButtonStyle.Secondary),
+
+    new ButtonBuilder()
+      .setCustomId(`zomb_vc|hide|${channelId}`)
+      .setEmoji("🙈")
+      .setStyle(ButtonStyle.Secondary),
+
+    new ButtonBuilder()
+      .setCustomId(`zomb_vc|unhide|${channelId}`)
+      .setEmoji("👁️")
       .setStyle(ButtonStyle.Secondary)
   );
 
   const row2 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
-      .setCustomId(`zomb_vc|hide|${channelId}`)
-      .setLabel("Hide")
-      .setStyle(ButtonStyle.Secondary),
+      .setCustomId(`zomb_vc|settings|${channelId}`)
+      .setEmoji("⚙️")
+      .setStyle(ButtonStyle.Primary),
 
     new ButtonBuilder()
-      .setCustomId(`zomb_vc|unhide|${channelId}`)
-      .setLabel("Unhide")
-      .setStyle(ButtonStyle.Secondary),
-
-    new ButtonBuilder()
-      .setCustomId(`zomb_vc|kick|${channelId}`)
-      .setLabel("Kick Member")
-      .setStyle(ButtonStyle.Danger),
+      .setCustomId(`zomb_vc|claim|${channelId}`)
+      .setEmoji("👑")
+      .setStyle(ButtonStyle.Success),
 
     new ButtonBuilder()
       .setCustomId(`zomb_vc|transfer|${channelId}`)
-      .setLabel("Transfer")
-      .setStyle(ButtonStyle.Success)
+      .setEmoji("🔁")
+      .setStyle(ButtonStyle.Primary),
+
+    new ButtonBuilder()
+      .setCustomId(`zomb_vc|kick|${channelId}`)
+      .setEmoji("➖")
+      .setStyle(ButtonStyle.Danger)
   );
 
   return {
