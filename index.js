@@ -1750,6 +1750,151 @@ client.on("interactionCreate", async interaction => {
     const originalEditReply = interaction.editReply.bind(interaction);
     interaction.editReply = payload =>
       originalEditReply(zombPayload(payload));
+      // ==========================================
+// ZOMB HELP DROPDOWN HANDLER
+// ==========================================
+
+if (
+  interaction.isStringSelectMenu() &&
+  interaction.customId === "zomb_help_menu"
+) {
+  const categories = {
+    general: "GENERAL",
+    moderation: "MODERATION",
+    roles: "ROLE MANAGEMENT",
+    fun: "FUN",
+    vouch: "VOUCH SYSTEM",
+    security: "SECURITY",
+    whitelist: "WHITELIST",
+    autoresponder: "AUTORESPONDER",
+    aliases: "ALIASES",
+    afk: "AFK",
+    statistics: "STATISTICS",
+    logging: "LOGGING"
+  };
+
+  const selected = interaction.values[0];
+
+  if (!categories[selected]) {
+    return interaction.reply({
+      content: "Invalid help category.",
+      ephemeral: true
+    });
+  }
+
+  const helpPages = {
+    general:
+      `\`~prefix\` — View current prefix\n` +
+      `\`~prefix set !\` — Change server prefix\n` +
+      `\`~help\` — View all commands`,
+
+    moderation:
+      `\`~ban @user/ID\` — Ban a member\n` +
+      `\`~unban USER_ID\` — Unban a user\n` +
+      `\`~hardban @user/ID\` — Hard ban\n` +
+      `\`~foreverban @user/ID\` — Permanent hard ban\n` +
+      `\`~kick @user\` — Kick a member\n` +
+      `\`~mute @user [duration]\` — Timeout a member\n` +
+      `\`~timeout @user duration\` — Set timeout\n` +
+      `\`~warn @user [reason]\` — Warn a member\n` +
+      `\`~warnings @user\` — View warnings\n` +
+      `\`~clearwarnings @user\` — Clear warnings\n` +
+      `\`~unmute @user\` — Remove timeout\n` +
+      `\`~bc amount\` — Clear messages\n` +
+      `\`~c amount\` — Clear shortcut\n` +
+      `\`~purge amount\` — Purge messages\n` +
+      `\`~lock\` / \`~l\` — Lock channel\n` +
+      `\`~unlock\` / \`~ul\` — Unlock channel\n` +
+      `\`~jail setup @role\` — Configure jail\n` +
+      `\`~jail @user\` — Jail member\n` +
+      `\`~unjail @user\` — Release member`,
+
+    roles:
+      `\`~r @user role\` — Toggle role\n` +
+      `\`~role @user role\` — Role shortcut\n` +
+      `\`~r create RoleName\` — Create role\n` +
+      `\`~r color @role color\` — Change color\n` +
+      `\`~r icon @role :emoji:\` — Set role icon\n` +
+      `\`~r delete @role\` — Delete role\n` +
+      `\`~ir role\` — Role information\n` +
+      `\`~roleinfo role\` — Role information\n` +
+      `\`~roles\` — Server roles\n` +
+      `\`~inrole role\` — Members in a role`,
+
+    fun:
+      `\`~tictactoe @user\` — Challenge someone\n` +
+      `\`~ttt @user\` — Tic-Tac-Toe shortcut\n` +
+      `\`~snipe [number]\` — View deleted messages\n` +
+      `\`~s [number]\` — Snipe shortcut\n` +
+      `\`~snipe clear\` — Clear channel snipes\n` +
+      `\`~cs\` — Clear snipe shortcut\n` +
+      `\`~snipe clear all\` — Clear server snipes`,
+
+    vouch:
+      `\`~vouch @member\` — Start a vouch\n` +
+      `\`~vouchlist\` — View vouch statistics\n` +
+      `\`~stripstaff @user\` — Strip staff permissions\n` +
+      `\`~rolerestore @user/ID\` — Restore roles\n` +
+      `\`~vouchreset @user\` — Reset vouch records\n` +
+      `\`~vouchreset all\` — Reset all records`,
+
+    security:
+      `\`~an\` — Anti-Nuke help\n` +
+      `\`~an status\` — Security status\n` +
+      `\`~an trust @user\` — Trust member\n` +
+      `\`~an untrust @user\` — Remove trust\n` +
+      `\`~an trustlist\` — Trusted members\n` +
+      `\`~an enable/disable\` — Detection settings\n` +
+      `\`~an antibot enable/disable\` — Anti-Bot\n` +
+      `\`~an punishment enable/disable\` — Punishment\n` +
+      `\`~an setlog #channel\` — Security logs`,
+
+    whitelist:
+      `\`~an whitelist add @user\` — Whitelist member\n` +
+      `\`~an whitelist remove @user\` — Remove whitelist\n` +
+      `\`~an whitelist list\` — View whitelist\n` +
+      `\`~an whitelist server SERVER_ID\` — Authorize server\n` +
+      `\`~an whitelist server remove SERVER_ID\` — Remove authorization\n` +
+      `\`~an whitelist server list\` — Authorized servers`,
+
+    autoresponder:
+      `\`~autoresponder add trigger, response __strict\`\n` +
+      `\`~autoresponder add trigger, response __non-strict\`\n` +
+      `\`~autoresponder remove trigger\`\n` +
+      `\`~autoresponder list\`\n` +
+      `\`~autoresponder view trigger\`\n` +
+      `\`~autoresponder reset\``,
+
+    aliases:
+      `\`~alias add name command\` — Create shortcut\n` +
+      `\`~alias remove name\` — Remove shortcut\n` +
+      `\`~alias list\` — View aliases`,
+
+    afk:
+      `\`~afk [reason]\` — Set AFK status\n` +
+      `\`~a [reason]\` — AFK shortcut`,
+
+    statistics:
+      `\`~serverinfo\` — Server information\n` +
+      `\`~history\` — Member history\n` +
+      `\`~stats\` — Member statistics\n` +
+      `\`~su\` — Statistics shortcut\n` +
+      `\`~st\` — Server statistics`,
+
+    logging:
+      `\`~logs setup\` — Set up server logging`
+  };
+
+  return interaction.update({
+    embeds: [
+      zombEmbed(
+        `COMMAND CENTER | ${categories[selected]}`,
+        helpPages[selected],
+        0x00CFFF
+      )
+    ]
+  });
+}
 // ==========================================
 // TIC TAC TOE BUTTONS
 // ==========================================
@@ -5295,125 +5440,49 @@ if (command === "~snipe" || command === "~s" || command === "~cs") {
 
 
 
-// ==========================================
-// ZOMB HELP
-// ==========================================
+
+ // ==========================================
+ // ZOMB INTERACTIVE HELP MENU
+ // ==========================================
 
 if (command === "~help") {
   const p = prefix;
 
+  const menu = new StringSelectMenuBuilder()
+    .setCustomId("zomb_help_menu")
+    .setPlaceholder("Select a command category")
+    .addOptions(
+      { label: "General", value: "general", description: "General bot commands" },
+      { label: "Moderation", value: "moderation", description: "Moderation commands" },
+      { label: "Role Management", value: "roles", description: "Manage server roles" },
+      { label: "Fun", value: "fun", description: "Games and entertainment" },
+      { label: "Vouch System", value: "vouch", description: "Staff and admin vouches" },
+      { label: "Security", value: "security", description: "Anti-Nuke commands" },
+      { label: "Whitelist", value: "whitelist", description: "Manage authorized members and servers" },
+      { label: "Autoresponder", value: "autoresponder", description: "Manage automatic responses" },
+      { label: "Aliases", value: "aliases", description: "Manage command shortcuts" },
+      { label: "AFK", value: "afk", description: "AFK commands" },
+      { label: "Statistics", value: "statistics", description: "Server and member statistics" },
+      { label: "Logging", value: "logging", description: "Server logging commands" }
+    );
+
+  const helpEmbed = zombEmbed(
+    "COMMAND CENTER",
+    `Welcome to **ZOMB**.\n\n` +
+    `**Prefix:** \`${p}\`\n` +
+    `**Slash Commands:** \`/ping\`\n\n` +
+    `Select a category below to browse commands.`,
+    0x00CFFF
+  );
+
   return message.reply({
-    embeds: [
-      zombEmbed(
-        "COMMAND CENTER",
-        "**GENERAL**\n" +
-        `\`${p}prefix\` — View current prefix\n` +
-        `\`${p}prefix set !\` — Change server prefix\n` +
-        `\`${p}help\` — View all commands\n\n` +
-
-        "**MODERATION**\n" +
-        `\`${p}ban @user/ID\` — Permanently ban a member\n` +
-        `\`${p}unban USER_ID\` — Unban a user\n` +
-        `\`${p}hardban @user/ID\` — Ban and delete up to 7 days of messages\n` +
-        `\`${p}foreverban @user/ID\` — Permanent hard ban\n` +
-        `\`${p}kick @user\` — Kick a member\n` +
-        `\`${p}mute @user [duration]\` — Timeout a member\n` +
-        `\`${p}timeout @user duration\` — Set a timeout\n` +
-        `\`${p}warn @user [reason]\` — Warn a member\n` +
-        `\`${p}warnings @user\` — View warning history\n` +
-        `\`${p}clearwarnings @user\` — Clear warnings\n` +
-        `\`${p}unmute @user\` — Remove a timeout\n` +
-        `\`${p}bc amount\` — Clear messages\n` +
-        `\`${p}c amount\` — Clear messages shortcut\n` +
-        `\`${p}purge amount\` — Purge messages\n` +
-        `\`${p}lock\` / \`${p}l\` — Lock channel\n` +
-        `\`${p}unlock\` / \`${p}ul\` — Unlock channel\n` +
-        `\`${p}jail setup @role\` — Configure jail role\n` +
-        `\`${p}jail @user\` — Jail a member\n` +
-        `\`${p}unjail @user\` — Release a member\n\n` +
-
-        "**ROLE MANAGEMENT**\n" +
-        `\`${p}r @user role\` — Give or remove a role\n` +
-        `\`${p}role @user role\` — Role alias\n` +
-        `\`${p}r create RoleName\` — Create a role\n` +
-        `\`${p}r color @role color\` — Change role color\n` +
-        `\`${p}r icon @role :emoji:\` — Set role icon\n` +
-        `\`${p}r delete @role\` — Delete a role\n` +
-        `\`${p}ir role\` — View role information\n` +
-        `\`${p}roleinfo role\` — View role information\n` +
-        `\`${p}roles\` — View server roles\n` +
-        `\`${p}inrole role\` — View members in a role\n\n` +
-
-        "**FUN**\n" +
-        `\`${p}tictactoe @user\` — Challenge someone\n` +
-        `\`${p}ttt @user\` — Tic-Tac-Toe shortcut\n` +
-        `\`${p}snipe [number]\` — View deleted messages\n` +
-        `\`${p}s [number]\` — Snipe shortcut\n` +
-        `\`${p}snipe clear\` — Clear channel snipes\n` +
-        `\`${p}cs\` — Clear snipe shortcut\n` +
-        `\`${p}snipe clear all\` — Clear all server snipes\n\n` +
-
-        "**VOUCH SYSTEM**\n" +
-        `\`${p}vouch @member\` — Start a Staff or Admin vouch\n` +
-        `\`${p}vouchlist\` — View vouch usage and totals\n` +
-        `\`${p}stripstaff @user\` — Strip staff permissions\n` +
-        `\`${p}rolerestore @user/ID\` — Restore stripped roles\n` +
-        `\`${p}vouchreset @user\` — Reset vouch records\n` +
-        `\`${p}vouchreset all\` — Reset all vouch records\n\n` +
-
-        "**SECURITY**\n" +
-        `\`${p}an\` — Anti-Nuke help\n` +
-        `\`${p}an status\` — View security status\n` +
-        `\`${p}an trust @user\` — Trust a member\n` +
-        `\`${p}an untrust @user\` — Remove trust\n` +
-        `\`${p}an trustlist\` — View trusted members\n` +
-        `\`${p}an enable/disable\` — Configure detection\n` +
-        `\`${p}an antibot enable/disable\` — Configure Anti-Bot\n` +
-        `\`${p}an punishment enable/disable\` — Configure punishment\n` +
-        `\`${p}an setlog #channel\` — Set security logs\n\n` +
-
-        "**WHITELIST**\n" +
-        `\`${p}an whitelist add @user\` — Whitelist a member\n` +
-        `\`${p}an whitelist remove @user\` — Remove whitelist\n` +
-        `\`${p}an whitelist list\` — View whitelisted members\n` +
-        `\`${p}an whitelist server SERVER_ID\` — Authorize a server\n` +
-        `\`${p}an whitelist server remove SERVER_ID\` — Remove authorization\n` +
-        `\`${p}an whitelist server list\` — View authorized servers\n\n` +
-
-        "**AUTORESPONDER**\n" +
-        `\`${p}autoresponder add trigger, response __strict\` — Add strict response\n` +
-        `\`${p}autoresponder add trigger, response __non-strict\` — Add non-strict response\n` +
-        `\`${p}autoresponder remove trigger\` — Remove response\n` +
-        `\`${p}autoresponder list\` — View responses\n` +
-        `\`${p}autoresponder view trigger\` — View a response\n` +
-        `\`${p}autoresponder reset\` — Remove all responses\n\n` +
-
-        "**ALIASES**\n" +
-        `\`${p}alias add name command\` — Create shortcut\n` +
-        `\`${p}alias remove name\` — Remove shortcut\n` +
-        `\`${p}alias list\` — View aliases\n\n` +
-
-        "**AFK**\n" +
-        `\`${p}afk [reason]\` — Set AFK status\n` +
-        `\`${p}a [reason]\` — AFK shortcut\n\n` +
-
-        "**STATISTICS**\n" +
-        `\`${p}serverinfo\` — View server information\n` +
-        `\`${p}history\` — View member history\n` +
-        `\`${p}stats\` — View member statistics\n` +
-        `\`${p}su\` — Member statistics shortcut\n` +
-        `\`${p}st\` — View server statistics\n\n` +
-
-        "**LOGGING**\n" +
-        `\`${p}logs setup\` — Set up server logging\n\n` +
-
-        "**SLASH COMMANDS**\n" +
-        "`/ping` — Check bot response",
-        0x5865F2
-      )
+    embeds: [helpEmbed],
+    components: [
+      new ActionRowBuilder().addComponents(menu)
     ]
   });
 }
+
 
 
 
