@@ -1889,20 +1889,22 @@ if (
   const menu = new StringSelectMenuBuilder()
     .setCustomId("zomb_help_menu")
     .setPlaceholder("Select a command category")
-    .addOptions(
-      { label: "General", value: "general" },
-      { label: "Moderation", value: "moderation" },
-      { label: "Role Management", value: "roles" },
-      { label: "Fun", value: "fun" },
-      { label: "Vouch System", value: "vouch" },
-      { label: "Security", value: "security" },
-      { label: "Whitelist", value: "whitelist" },
-      { label: "Autoresponder", value: "autoresponder" },
-      { label: "Aliases", value: "aliases" },
-      { label: "AFK", value: "afk" },
-      { label: "Statistics", value: "statistics" },
-      { label: "Logging", value: "logging" }
-    );
+    
+.addOptions(
+  { label: "General (3)", value: "general" },
+  { label: "Moderation (19)", value: "moderation" },
+  { label: "Role Management (10)", value: "roles" },
+  { label: "Fun (7)", value: "fun" },
+  { label: "Vouch System (6)", value: "vouch" },
+  { label: "Security (9)", value: "security" },
+  { label: "Whitelist (6)", value: "whitelist" },
+  { label: "Autoresponder (6)", value: "autoresponder" },
+  { label: "Aliases (3)", value: "aliases" },
+  { label: "AFK (2)", value: "afk" },
+  { label: "Statistics (5)", value: "statistics" },
+  { label: "Logging (1)", value: "logging" }
+);
+
 
   return interaction.update({
     embeds: [
