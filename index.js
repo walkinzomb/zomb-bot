@@ -2155,11 +2155,12 @@ if (!category) {
     });
 
     await ticketChannel.send({
-  content:
-    `**your ticket has been created**\n\n` +
-    `Welcome <@${interaction.user.id}>.\n` +
-    `Please describe your issue. Staff will assist you shortly.`,
-
+  embeds: [
+    zombEmbed(
+      "SUPPORT TICKET",
+      "Your ticket has been created.\n\nPlease describe your issue and wait for staff to respond."
+    )
+  ],
   components: [
     new ActionRowBuilder().addComponents(
       new ButtonBuilder()
