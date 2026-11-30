@@ -1885,6 +1885,25 @@ if (
       `\`~logs setup\` — Set up server logging`
   };
 
+  
+  const menu = new StringSelectMenuBuilder()
+    .setCustomId("zomb_help_menu")
+    .setPlaceholder("Select a command category")
+    .addOptions(
+      { label: "General", value: "general" },
+      { label: "Moderation", value: "moderation" },
+      { label: "Role Management", value: "roles" },
+      { label: "Fun", value: "fun" },
+      { label: "Vouch System", value: "vouch" },
+      { label: "Security", value: "security" },
+      { label: "Whitelist", value: "whitelist" },
+      { label: "Autoresponder", value: "autoresponder" },
+      { label: "Aliases", value: "aliases" },
+      { label: "AFK", value: "afk" },
+      { label: "Statistics", value: "statistics" },
+      { label: "Logging", value: "logging" }
+    );
+
   return interaction.update({
     embeds: [
       zombEmbed(
@@ -1892,6 +1911,9 @@ if (
         helpPages[selected],
         0x00CFFF
       )
+    ],
+    components: [
+      new ActionRowBuilder().addComponents(menu)
     ]
   });
 }
