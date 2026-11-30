@@ -2379,10 +2379,10 @@ if (command === "~st") {
 
   const activeMembers = members.length;
 
-  const canvas = createCanvas(1000, 600);
+  const canvas = createCanvas(1000, 850);
   const ctx = canvas.getContext("2d");
 
-  drawZombBackground(ctx, 1000, 600);
+  drawZombBackground(ctx, 1000, 850);
 
   ctx.fillStyle = "#00D9FF";
   ctx.font = "bold 38px sans-serif";
