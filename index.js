@@ -2888,7 +2888,7 @@ if (command === "~warn") {
     });
   }
 
-  if (target.user.bot) {
+  if (target.user?.bot || target.bot) {
     return message.reply({
       embeds: [
         zombEmbed("Invalid User", "You cannot warn a bot.")
