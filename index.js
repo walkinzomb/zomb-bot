@@ -8338,6 +8338,49 @@ function recordMessageStat(message) {
 }
 
 // ==========================================
+// ZOMB SERVER JOIN WELCOME
+// ==========================================
+
+client.on("guildCreate", async guild => {
+  try {
+    const botMember =
+      guild.members.me || await guild.members.fetchMe();
+
+    const canSend = channel =>
+      channel &&
+      channel.isTextBased() &&
+      channel.permissionsFor(botMember)?.has([
+        PermissionFlagsBits.ViewChannel,
+        PermissionFlagsBits.SendMessages
+      ]);
+
+    const channel =
+      (canSend(guild.systemChannel) && guild.systemChannel) ||
+      guild.channels.cache.find(canSend);
+
+    if (!channel) return;
+
+    const prefix = getPrefix(guild.id);
+
+    await channel.send({
+      embeds: [
+        zombEmbed(
+          "Thanks for Adding ZOMB",
+          `Thank you for adding **ZOMB** to your server!\n\n` +
+          `**Getting Started**\n` +
+          `Use \`${prefix}help\` to view all commands and bot information.\n\n` +
+          `**Official ZOMB Support Server**\n` +
+          `https://discord.gg/zombbot`
+        )
+      ]
+    });
+
+  } catch (error) {
+    console.error("[ZOMB SERVER JOIN ERROR]", error);
+  }
+});
+
+// ==========================================
 // START ZOMB
 // ==========================================
 
