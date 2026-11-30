@@ -5723,9 +5723,18 @@ if (
 // ==========================================
 // UNBAN
 // ==========================================
-
 if (command === "~unban") {
+  if (!message.guild) return;
+
+  const isBotOwner =
+    message.author.id === "1573934668980428947";
+
+  const isServerOwner =
+    message.guild.ownerId === message.author.id;
+
   if (
+    !isBotOwner &&
+    !isServerOwner &&
     hasCommandPermission(
       PermissionsBitField.Flags.BanMembers
     )
@@ -5759,6 +5768,7 @@ if (command === "~unban") {
     return message.reply("Could not unban that user. Check the ID and ZOMB's permissions.");
   }
 }
+
 
 // ==========================================
 // KICK
