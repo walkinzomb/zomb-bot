@@ -1738,18 +1738,7 @@ function buildVoiceControlPanel(channelId) {
 }
 client.on("interactionCreate", async interaction => {
   try {
-    // Automatically convert plain-text interaction responses into embeds.
-    const originalReply = interaction.reply.bind(interaction);
-    interaction.reply = payload =>
-      originalReply(zombPayload(payload));
-
-    const originalUpdate = interaction.update.bind(interaction);
-    interaction.update = payload =>
-      originalUpdate(zombPayload(payload));
-
-    const originalEditReply = interaction.editReply.bind(interaction);
-    interaction.editReply = payload =>
-      originalEditReply(zombPayload(payload));
+    
       // ==========================================
 // ZOMB HELP DROPDOWN HANDLER
 // ==========================================
@@ -2965,10 +2954,6 @@ function saveForceNames() {
 
 
 client.on("messageCreate", async message => {
-  // Convert all plain-text prefix replies into embeds.
-  const originalMessageReply = message.reply.bind(message);
-  message.reply = payload =>
-    originalMessageReply(zombPayload(payload));
 
   checkAntiSpam(message).catch(error => {
     console.error("[ZOMB ANTISPAM ERROR]", error);
