@@ -2387,9 +2387,7 @@ if (command === "~st") {
   ctx.font = "22px sans-serif";
   ctx.fillText("SERVER ACTIVITY REPORT", 175, 65);
 
-  ctx.fillStyle = "#8A9BA8";
-  ctx.font = "17px sans-serif";
-  ctx.fillText(message.guild.name.toUpperCase(), 40, 110);
+  
 
   drawZombCard(
     ctx, 40, 160, 210, 110,
