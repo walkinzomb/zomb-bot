@@ -79,10 +79,64 @@ function drawZombCard(ctx, x, y, width, height, title, value) {
   ctx.font = "bold 30px sans-serif";
   ctx.fillText(String(value), x + 18, y + 70);
 }
+// ==========================================
+// ZOMB ACTIVITY CHART
+// ==========================================
+
+function drawZombActivityChart(ctx, x, y, width, height, daily, metric) {
+  const periods = [1, 7, 14, 30];
+
+  ctx.fillStyle = "#101720";
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, 14);
+  ctx.fill();
+
+  ctx.strokeStyle = "#123B49";
+  ctx.stroke();
+
+  ctx.fillStyle = "#00D9FF";
+  ctx.font = "bold 20px Roboto";
+  ctx.fillText(
+    metric === "messages" ? "MESSAGE ACTIVITY" : "VOICE ACTIVITY",
+    x + 20,
+    y + 32
+  );
+
+  const now = new Date();
+
+  periods.forEach((days, index) => {
+    let total = 0;
+
+    for (let i = 0; i < days; i++) {
+      const date = new Date(now);
+      date.setDate(date.getDate() - i);
+
+      const key = date.toISOString().slice(0, 10);
+      const entry = daily[key] || {};
+
+      total += entry[metric] || 0;
+    }
+
+    const labelY = y + 75 + index * 38;
+
+    ctx.fillStyle = "#8A9BA8";
+    ctx.font = "15px Roboto";
+    ctx.fillText(`${days} DAY${days === 1 ? "" : "S"}`, x + 20, labelY);
+
+    ctx.fillStyle = "#00D9FF";
+    ctx.font = "bold 16px Roboto";
+
+    const value = metric === "voiceSeconds"
+      ? `${(total / 3600).toFixed(2)} hrs`
+      : `${total} messages`;
+
+    ctx.fillText(value, x + 125, labelY);
+  });
+}
 
 function createZombDashboard(guild, member, stats) {
   const width = 1000;
-  const height = 600;
+ const height = 760;
 
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext("2d");
@@ -144,17 +198,30 @@ ctx.fillText("ZOMB TEXT TEST", 40, 110);
     "Voice Channels",
     Object.keys(stats.voiceChannels || {}).length
   );
+  // ACTIVITY CHARTS
+
+drawZombActivityChart(
+  ctx, 40, 370, 440, 220,
+  stats.daily || {},
+  "messages"
+);
+
+drawZombActivityChart(
+  ctx, 510, 370, 450, 220,
+  stats.daily || {},
+  "voiceSeconds"
+);
 
   ctx.fillStyle = "#00D9FF";
   ctx.font = "bold 18px sans-serif";
-  ctx.fillText("ZOMB NETWORK // ACTIVITY TRACKING", 40, 550);
+  ctx.fillText("ZOMB NETWORK // ACTIVITY TRACKING", 40, 700);
 
   ctx.fillStyle = "#667784";
   ctx.font = "13px sans-serif";
   ctx.fillText(
     `GENERATED ${new Date().toLocaleString()}`,
     40,
-    575
+    725
   );
 
   return canvas.toBuffer("image/png");
