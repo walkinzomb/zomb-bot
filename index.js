@@ -2184,7 +2184,269 @@ if (!category) {
     });
   }
 }
+// ==========================================
+// ZOMB VOICE CONTROL BUTTONS
+// ==========================================
 
+{
+  async function getVoiceControlRoom(interaction, channelId) {
+    const guild = interaction.guild;
+
+    if (!guild) return null;
+
+    const guildData = voiceRoomData[guild.id];
+    const roomData = guildData?.rooms?.[channelId];
+
+    if (!roomData || roomData.ownerId !== interaction.user.id) {
+      return null;
+    }
+
+    const channel = await guild.channels.fetch(channelId).catch(() => null);
+
+    if (!channel || channel.type !== ChannelType.GuildVoice) {
+      return null;
+    }
+
+    return { guild, channel, roomData };
+  }
+
+  // BUTTONS
+  if (
+    interaction.isButton() &&
+    interaction.customId.startsWith("zomb_vc|")
+  ) {
+    const [, action, channelId] = interaction.customId.split("|");
+
+    const data = await getVoiceControlRoom(interaction, channelId);
+
+    if (!data) {
+      return interaction.reply({
+        content: "You must own this active voice room to use these controls.",
+        ephemeral: true
+      });
+    }
+
+    const { guild, channel, roomData } = data;
+
+    // RENAME MODAL
+    if (action === "rename" || action === "limit") {
+      const modal = new ModalBuilder()
+        .setCustomId(`zomb_vc_modal|${action}|${channelId}`)
+        .setTitle(action === "rename" ? "Rename Voice Room" : "Set User Limit");
+
+      const input = new TextInputBuilder()
+        .setCustomId("voice_value")
+        .setRequired(true)
+        .setStyle(TextInputStyle.Short)
+        .setMaxLength(action === "rename" ? 100 : 2)
+        .setLabel(
+          action === "rename"
+            ? "New room name"
+            : "Maximum members (0–99, 0 = unlimited)"
+        )
+        .setPlaceholder(
+          action === "rename"
+            ? "Enter a new room name"
+            : "Enter a number from 0 to 99"
+        );
+
+      modal.addComponents(
+        new ActionRowBuilder().addComponents(input)
+      );
+
+      return interaction.showModal(modal);
+    }
+
+    // LOCK / UNLOCK
+    if (action === "lock" || action === "unlock") {
+      const locked = action === "lock";
+
+      await channel.permissionOverwrites.edit(guild.id, {
+        Connect: locked ? false : null
+      });
+
+      await channel.permissionOverwrites.edit(interaction.user.id, {
+        Connect: true
+      });
+
+      return interaction.reply({
+        content: locked ? "Your voice room is now locked." : "Your voice room is now unlocked.",
+        ephemeral: true
+      });
+    }
+
+    // HIDE / UNHIDE
+    if (action === "hide" || action === "unhide") {
+      const hidden = action === "hide";
+
+      await channel.permissionOverwrites.edit(guild.id, {
+        ViewChannel: hidden ? false : null
+      });
+
+      await channel.permissionOverwrites.edit(interaction.user.id, {
+        ViewChannel: true
+      });
+
+      return interaction.reply({
+        content: hidden ? "Your voice room is now hidden." : "Your voice room is now visible.",
+        ephemeral: true
+      });
+    }
+
+    // KICK / TRANSFER MEMBER SELECTOR
+    if (action === "kick" || action === "transfer") {
+      const options = [...channel.members.values()]
+        .filter(member =>
+          !member.user.bot &&
+          member.id !== interaction.user.id
+        )
+        .slice(0, 25)
+        .map(member => ({
+          label: member.user.username.slice(0, 100),
+          description: action === "kick"
+            ? "Remove this member from your room"
+            : "Transfer room ownership to this member",
+          value: member.id
+        }));
+
+      if (options.length === 0) {
+        return interaction.reply({
+          content: "There are no other members in your voice room.",
+          ephemeral: true
+        });
+      }
+
+      const menu = new StringSelectMenuBuilder()
+        .setCustomId(`zomb_vc_select|${action}|${channelId}`)
+        .setPlaceholder(
+          action === "kick" ? "Choose a member to kick" : "Choose the new owner"
+        )
+        .setMinValues(1)
+        .setMaxValues(1)
+        .addOptions(options);
+
+      return interaction.reply({
+        content: action === "kick"
+          ? "Select the member you want to remove."
+          : "Select the member who will become the new owner.",
+        components: [
+          new ActionRowBuilder().addComponents(menu)
+        ],
+        ephemeral: true
+      });
+    }
+  }
+
+  // RENAME / LIMIT MODAL SUBMISSIONS
+  if (
+    interaction.isModalSubmit() &&
+    interaction.customId.startsWith("zomb_vc_modal|")
+  ) {
+    const [, action, channelId] = interaction.customId.split("|");
+
+    const data = await getVoiceControlRoom(interaction, channelId);
+
+    if (!data) {
+      return interaction.reply({
+        content: "You no longer own this voice room.",
+        ephemeral: true
+      });
+    }
+
+    const { channel } = data;
+    const value = interaction.fields.getTextInputValue("voice_value").trim();
+
+    if (action === "rename") {
+      const name = value.replace(/\s+/g, " ").slice(0, 100);
+
+      if (!name) {
+        return interaction.reply({
+          content: "Enter a valid room name.",
+          ephemeral: true
+        });
+      }
+
+      await channel.setName(name);
+
+      return interaction.reply({
+        content: `Your voice room has been renamed to **${name}**.`,
+        ephemeral: true
+      });
+    }
+
+    if (action === "limit") {
+      const limit = Number(value);
+
+      if (!/^\d+$/.test(value) || limit < 0 || limit > 99) {
+        return interaction.reply({
+          content: "Enter a whole number from 0 to 99.",
+          ephemeral: true
+        });
+      }
+
+      await channel.setUserLimit(limit);
+
+      return interaction.reply({
+        content: limit === 0
+          ? "Your room now has no member limit."
+          : `Your room limit is now **${limit}** members.`,
+        ephemeral: true
+      });
+    }
+  }
+
+  // KICK / TRANSFER SELECT MENU
+  if (
+    interaction.isStringSelectMenu() &&
+    interaction.customId.startsWith("zomb_vc_select|")
+  ) {
+    const [, action, channelId] = interaction.customId.split("|");
+
+    const data = await getVoiceControlRoom(interaction, channelId);
+
+    if (!data) {
+      return interaction.reply({
+        content: "You no longer own this voice room.",
+        ephemeral: true
+      });
+    }
+
+    const { guild, channel, roomData } = data;
+    const targetId = interaction.values[0];
+
+    const target = await guild.members.fetch(targetId).catch(() => null);
+
+    if (
+      !target ||
+      target.user.bot ||
+      target.voice.channelId !== channel.id
+    ) {
+      return interaction.reply({
+        content: "That member is no longer in your voice room.",
+        ephemeral: true
+      });
+    }
+
+    if (action === "kick") {
+      await target.voice.disconnect("Removed by voice room owner");
+
+      return interaction.reply({
+        content: `**${target.user.username}** was removed from your voice room.`,
+        ephemeral: true
+      });
+    }
+
+    if (action === "transfer") {
+      roomData.ownerId = target.id;
+      saveVoiceRoomData();
+
+      return interaction.reply({
+        content: `Voice room ownership has been transferred to <@${target.id}>.`,
+        ephemeral: true
+      });
+    }
+  }
+}
     // ==========================================
     // SLASH COMMANDS
     // ==========================================
