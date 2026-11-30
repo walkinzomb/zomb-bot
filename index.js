@@ -5246,11 +5246,29 @@ message.author.id !== message.guild.ownerId &&
     }
   }
 
-  if (!targetMember || !roleInput) {
-    return message.reply(
-      "Usage: `~r @user Role Name` or `~r username Role Name`"
+  
+if (!targetMember || !roleInput) {
+  const p = prefix;
+
+  const embed = new EmbedBuilder()
+    .setColor(0x2B2D31)
+    .setAuthor({
+      name: "Moderation: role",
+      iconURL: client.user.displayAvatarURL()
+    })
+    .setDescription(
+      `Add or remove one or more roles from a member.\n\n` +
+      `Multiple roles must be separated by commas (${p}).\n\n` +
+      `**Usage**\n` +
+      `\`\`\`text\n` +
+      `${p}r <member> <roles>\n` +
+      `${p}r @member @pic, @vip\n` +
+      `\`\`\``
     );
-  }
+
+  return message.reply({ embeds: [embed] });
+}
+
 
   const role = findRole(roleInput);
 
