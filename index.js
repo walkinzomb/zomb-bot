@@ -2473,14 +2473,7 @@ drawZombActivityChart(
   serverDaily,
   "voiceSeconds"
 );
-  const username =
-    member?.user.username || "Unknown Member";
-
-  ctx.fillText(
-    `${index + 1}. ${username} | ${data.messages || 0} messages`,
-    50,
-    380 + index * 35
-  );
+  
 
 
   ctx.fillStyle = "#00D9FF";
