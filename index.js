@@ -13,6 +13,7 @@ const {
   ChannelType,
   AuditLogEvent,
   PermissionsBitField,
+  PermissionFlagsBits,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
