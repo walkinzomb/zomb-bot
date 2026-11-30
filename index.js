@@ -2854,6 +2854,163 @@ if (command === "~warn") {
     ]
   });
 }
+
+
+if (command === "~warn") {
+  if (!message.guild) return;
+
+  if (!message.member.permissions.has(
+    PermissionFlagsBits.ModerateMembers
+  )) {
+    return message.reply({
+      embeds: [
+        zombEmbed(
+          "Missing Permissions",
+          "You need Moderate Members permission to use this command."
+        )
+      ]
+    });
+  }
+
+  const target =
+    message.mentions.members.first() ||
+    await message.guild.members.fetch(args[1]).catch(() => null);
+
+  if (!target) {
+    return message.reply({
+      embeds: [
+        zombEmbed(
+          "Invalid User",
+          "Usage: `~warn @user [reason]`"
+        )
+      ]
+    });
+  }
+
+  if (target.id === message.author.id) {
+    return message.reply({
+      embeds: [
+        zombEmbed("Invalid User", "You cannot warn yourself.")
+      ]
+    });
+  }
+
+  if (target.user.bot) {
+    return message.reply({
+      embeds: [
+        zombEmbed("Invalid User", "You cannot warn a bot.")
+      ]
+    });
+  }
+
+  if (!warningsData[message.guild.id]) {
+    warningsData[message.guild.id] = {};
+  }
+
+  if (!warningsData[message.guild.id][target.id]) {
+    warningsData[message.guild.id][target.id] = [];
+  }
+
+  const reason =
+    args.slice(2).join(" ") || "No reason provided";
+
+  const warning = {
+    id: Date.now().toString(),
+    moderator: message.author.id,
+    reason,
+    timestamp: Date.now()
+  };
+
+  warningsData[message.guild.id][target.id].push(warning);
+
+  if (!saveWarnings()) {
+    warningsData[message.guild.id][target.id].pop();
+
+    return message.reply({
+      embeds: [
+        zombEmbed("Error", "The warning could not be saved.")
+      ]
+    });
+  }
+
+  const total =
+    warningsData[message.guild.id][target.id].length;
+
+  return message.reply({
+    embeds: [
+      zombEmbed(
+        "Member Warned",
+        `**Member:** ${target}\n` +
+        `**Moderator:** ${message.author}\n` +
+        `**Reason:** ${reason}\n` +
+        `**Warning:** #${total}`
+      )
+    ]
+  });
+}
+// ==========================================
+// ZOMB CLEAR WARNINGS
+// ==========================================
+
+if (command === "~clearwarnings") {
+  if (!message.guild) return;
+
+  if (!message.member.permissions.has(
+    PermissionFlagsBits.ModerateMembers
+  )) {
+    return message.reply({
+      embeds: [
+        zombEmbed("Missing Permissions", "You need Moderate Members permission to use this command.")
+      ]
+    });
+  }
+
+  const target =
+    message.mentions.members.first() ||
+    await message.guild.members.fetch(args[1]).catch(() => null);
+
+  if (!target) {
+    return message.reply({
+      embeds: [
+        zombEmbed("Invalid User", "Usage: `~clearwarnings @user`")
+      ]
+    });
+  }
+
+  const userWarnings =
+    warningsData[message.guild.id]?.[target.id] || [];
+
+  if (userWarnings.length === 0) {
+    return message.reply({
+      embeds: [
+        zombEmbed("Warning History", `${target} has no warnings to clear.`)
+      ]
+    });
+  }
+
+  const total = userWarnings.length;
+
+  delete warningsData[message.guild.id][target.id];
+
+  if (!saveWarnings()) {
+    warningsData[message.guild.id][target.id] = userWarnings;
+
+    return message.reply({
+      embeds: [
+        zombEmbed("Error", "Warnings could not be cleared.")
+      ]
+    });
+  }
+
+  return message.reply({
+    embeds: [
+      zombEmbed(
+        "Warnings Cleared",
+        `**Member:** ${target}\n**Warnings Removed:** ${total}\n**Moderator:** ${message.author}`
+      )
+    ]
+  });
+}
 // ==========================================
 // ZOMB VOICE CHANNEL SETUP
 // ==========================================
@@ -5020,6 +5177,9 @@ if (command === "~help") {
         "`~kick @user` — Kick a member\n" +
         "`~mute @user [duration]` — Timeout a member\n" +
         "`~timeout @user duration` — Set a timeout\n" +
+        "`~warn @user [reason]` — Warn a member\n" +
+"`~warnings @user` — View warning history\n" +
+"`~clearwarnings @user` — Clear a member's warnings\n" +
         "`~unmute @user` — Remove a timeout\n" +
         "`~bc amount` — Clear messages\n" +
         "`~c amount` — Clear messages shortcut\n" +
