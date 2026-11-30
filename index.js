@@ -280,23 +280,35 @@ function saveVouchRoles() {
   );
 }
 
-const DATA_FILE = process.env.ANTINUKE_FILE ||
-  path.join("/data", "antinuke.json");
-  const VANITY_FILE = path.join("/data", "vanity.json");
+const VANITY_FILE = path.join("/data", "vanity.json");
 
 let vanityData = {
-  codes: [],
-  alertChannel: null
+  guilds: {}
 };
 
-if (fs.existsSync(VANITY_FILE)) {
-  try {
+try {
+  if (fs.existsSync(VANITY_FILE)) {
     vanityData = JSON.parse(
       fs.readFileSync(VANITY_FILE, "utf8")
     );
-  } catch (error) {
-    console.error("[ZOMB VANITY DATA ERROR]", error);
   }
+} catch (error) {
+  console.error("[ZOMB SNIPER LOAD ERROR]", error);
+}
+
+if (!vanityData.guilds) {
+  vanityData.guilds = {};
+}
+
+function saveVanityData() {
+  fs.mkdirSync(path.dirname(VANITY_FILE), {
+    recursive: true
+  });
+
+  fs.writeFileSync(
+    VANITY_FILE,
+    JSON.stringify(vanityData, null, 2)
+  );
 }
 
 function saveVanityData() {
