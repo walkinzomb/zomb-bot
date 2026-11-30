@@ -2495,7 +2495,7 @@ if (
 // ZOMB VOICE CONTROL BUTTONS
 // ==========================================
 
-{
+
   async function getVoiceControlRoom(interaction, channelId) {
     const guild = interaction.guild;
 
