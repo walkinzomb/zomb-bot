@@ -7057,6 +7057,10 @@ function endVoiceSession(member) {
   saveStats();
 }
 
+// ==========================================
+// ZOMB VOICE TRACKING + JOIN TO CREATE
+// ==========================================
+
 client.on("voiceStateUpdate", async (oldState, newState) => {
   const member = newState.member || oldState.member;
 
@@ -7065,7 +7069,10 @@ client.on("voiceStateUpdate", async (oldState, newState) => {
   const oldChannel = oldState.channel;
   const newChannel = newState.channel;
 
-  // Joined a voice channel
+  // ==========================================
+  // VOICE TRACKING + LOGGING
+  // ==========================================
+
   if (!oldChannel && newChannel) {
     startVoiceSession(member, newChannel);
 
@@ -7077,7 +7084,6 @@ client.on("voiceStateUpdate", async (oldState, newState) => {
     );
   }
 
-  // Left a voice channel
   else if (oldChannel && !newChannel) {
     endVoiceSession(member);
 
@@ -7089,7 +7095,6 @@ client.on("voiceStateUpdate", async (oldState, newState) => {
     );
   }
 
-  // Switched voice channels
   else if (
     oldChannel &&
     newChannel &&
@@ -7105,6 +7110,50 @@ client.on("voiceStateUpdate", async (oldState, newState) => {
       `**Member:** ${member.user.tag} (${member.id})\n` +
       `**From:** ${oldChannel}\n**To:** ${newChannel}`
     );
+  }
+
+  // ==========================================
+  // CREATE PERSONAL VOICE ROOM
+  // ==========================================
+
+  const guildData = voiceRoomData[newState.guild.id];
+
+  if (
+    newChannel &&
+    guildData &&
+    newChannel.id === guildData.joinChannelId
+  ) {
+    const room = await newState.guild.channels.create({
+      name: `${member.user.username}'s room`,
+      type: 2,
+      parent: guildData.categoryId
+    });
+
+    guildData.rooms[room.id] = {
+      ownerId: member.id
+    };
+
+    saveVoiceRoomData();
+
+    await member.voice.setChannel(room);
+  }
+
+  // ==========================================
+  // DELETE EMPTY PERSONAL VOICE ROOM
+  // ==========================================
+
+  if (oldChannel && oldChannel.id !== newChannel?.id) {
+    const oldGuildData = voiceRoomData[oldState.guild.id];
+
+    if (oldGuildData?.rooms?.[oldChannel.id]) {
+      if (oldChannel.members.size === 0) {
+        delete oldGuildData.rooms[oldChannel.id];
+
+        saveVoiceRoomData();
+
+        await oldChannel.delete().catch(console.error);
+      }
+    }
   }
 });
 
