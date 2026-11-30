@@ -310,6 +310,48 @@ function saveVoiceRoomData() {
   }
 }
 // ==========================================
+// ZOMB WARNING STORAGE
+// ==========================================
+
+const WARNINGS_FILE = path.join("/data", "warnings.json");
+
+let warningsData = {};
+
+function loadWarnings() {
+  try {
+    if (!fs.existsSync(WARNINGS_FILE)) {
+      return {};
+    }
+
+    return JSON.parse(
+      fs.readFileSync(WARNINGS_FILE, "utf8")
+    );
+  } catch (error) {
+    console.error("[ZOMB WARN LOAD ERROR]", error);
+    return {};
+  }
+}
+
+function saveWarnings() {
+  try {
+    fs.mkdirSync(path.dirname(WARNINGS_FILE), {
+      recursive: true
+    });
+
+    fs.writeFileSync(
+      WARNINGS_FILE,
+      JSON.stringify(warningsData, null, 2)
+    );
+
+    return true;
+  } catch (error) {
+    console.error("[ZOMB WARN SAVE ERROR]", error);
+    return false;
+  }
+}
+
+warningsData = loadWarnings();
+// ==========================================
 // ZOMB ALIAS STORAGE
 // ==========================================
 
@@ -2716,6 +2758,102 @@ recordMessageStat(message);
   
 let args = message.content.trim().split(/\s+/);
 let command = args[0].toLowerCase();
+// ==========================================
+// ZOMB WARN COMMAND
+// ==========================================
+
+if (command === "~warn") {
+  if (!message.guild) return;
+
+  if (!message.member.permissions.has(
+    PermissionFlagsBits.ModerateMembers
+  )) {
+    return message.reply({
+      embeds: [
+        zombEmbed(
+          "Missing Permissions",
+          "You need Moderate Members permission to use this command."
+        )
+      ]
+    });
+  }
+
+  const target =
+    message.mentions.members.first() ||
+    await message.guild.members.fetch(args[1]).catch(() => null);
+
+  if (!target) {
+    return message.reply({
+      embeds: [
+        zombEmbed(
+          "Invalid User",
+          "Usage: `~warn @user [reason]`"
+        )
+      ]
+    });
+  }
+
+  if (target.id === message.author.id) {
+    return message.reply({
+      embeds: [
+        zombEmbed("Invalid User", "You cannot warn yourself.")
+      ]
+    });
+  }
+
+  if (target.user.bot) {
+    return message.reply({
+      embeds: [
+        zombEmbed("Invalid User", "You cannot warn a bot.")
+      ]
+    });
+  }
+
+  if (!warningsData[message.guild.id]) {
+    warningsData[message.guild.id] = {};
+  }
+
+  if (!warningsData[message.guild.id][target.id]) {
+    warningsData[message.guild.id][target.id] = [];
+  }
+
+  const reason =
+    args.slice(2).join(" ") || "No reason provided";
+
+  const warning = {
+    id: Date.now().toString(),
+    moderator: message.author.id,
+    reason,
+    timestamp: Date.now()
+  };
+
+  warningsData[message.guild.id][target.id].push(warning);
+
+  if (!saveWarnings()) {
+    warningsData[message.guild.id][target.id].pop();
+
+    return message.reply({
+      embeds: [
+        zombEmbed("Error", "The warning could not be saved.")
+      ]
+    });
+  }
+
+  const total =
+    warningsData[message.guild.id][target.id].length;
+
+  return message.reply({
+    embeds: [
+      zombEmbed(
+        "Member Warned",
+        `**Member:** ${target}\n` +
+        `**Moderator:** ${message.author}\n` +
+        `**Reason:** ${reason}\n` +
+        `**Warning:** #${total}`
+      )
+    ]
+  });
+}
 // ==========================================
 // ZOMB VOICE CHANNEL SETUP
 // ==========================================
