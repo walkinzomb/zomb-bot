@@ -425,7 +425,8 @@ function zombEmbed(title, description, color = 0x2B2D31) {
     .setColor(color)
     .setTitle(title)
     .setDescription(String(description).slice(0, 4000))
-    .setFooter({ text: "ZOMB" });
+    .setFooter({ text: "ZOMB" })
+    .setTimestamp();
 }
 
 function zombPayload(payload, title = "SYSTEM MESSAGE") {
