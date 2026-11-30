@@ -11,6 +11,7 @@ const {
   EmbedBuilder,
   AttachmentBuilder,
   ChannelType,
+  ComponentType,
   AuditLogEvent,
   PermissionsBitField,
   PermissionFlagsBits,
