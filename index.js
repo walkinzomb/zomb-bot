@@ -21,6 +21,12 @@ const {
 } = require("discord.js");
 
 const { createCanvas, GlobalFonts } = require("@napi-rs/canvas");
+
+console.log(
+  "[ZOMB FONTS]",
+  GlobalFonts.families.map(font => font.family)
+);
+
 // ==========================================
 // ZOMB DASHBOARD IMAGE RENDERER
 // ==========================================
