@@ -2805,6 +2805,59 @@ if (
       });
     }
   }
+    // KICK / TRANSFER SELECT MENU
+  if (
+    interaction.isStringSelectMenu() &&
+    interaction.customId.startsWith("zomb_vc_select|")
+  ) {
+    const [, action, channelId] = interaction.customId.split("|");
+
+    const data = await getVoiceControlRoom(interaction, channelId);
+
+    if (!data) {
+      return interaction.reply({
+        content: "You no longer own this voice room.",
+        ephemeral: true
+      });
+    }
+
+    const { guild, channel, roomData } = data;
+    const targetId = interaction.values[0];
+
+    const target = await guild.members
+      .fetch(targetId)
+      .catch(() => null);
+
+    if (
+      !target ||
+      target.user.bot ||
+      target.voice.channelId !== channel.id
+    ) {
+      return interaction.reply({
+        content: "That member is no longer in your voice room.",
+        ephemeral: true
+      });
+    }
+
+    if (action === "kick") {
+      await target.voice.disconnect("Removed by voice room owner");
+
+      return interaction.reply({
+        content: `**${target.user.username}** was disconnected from your voice room.`,
+        ephemeral: true
+      });
+    }
+
+    if (action === "transfer") {
+      roomData.ownerId = target.id;
+      saveVoiceRoomData();
+
+      return interaction.reply({
+        content: `Voice room ownership has been transferred to <@${target.id}>.`,
+        ephemeral: true
+      });
+    }
+  }
     // ==========================================
     // SLASH COMMANDS
     // ==========================================
