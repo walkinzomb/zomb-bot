@@ -2376,10 +2376,10 @@ if (command === "~st") {
 
   const activeMembers = members.length;
 
-  const canvas = createCanvas(1000, 850);
+  const canvas = createCanvas(1000, 1100);
   const ctx = canvas.getContext("2d");
 
-  drawZombBackground(ctx, 1000, 850);
+  drawZombBackground(ctx, 1000, 1100);
 
   ctx.fillStyle = "#00D9FF";
   ctx.font = "bold 38px sans-serif";
@@ -2473,19 +2473,79 @@ drawZombActivityChart(
   serverDaily,
   "voiceSeconds"
 );
+// ==========================================
+// TOP 3 TEXT CHANNELS
+// ==========================================
+
+const topTextChannels = Object.entries(guildStats.channels)
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 3);
+
+ctx.fillStyle = "#00D9FF";
+ctx.font = "bold 22px Roboto";
+ctx.fillText("TOP 3 TEXT CHANNELS", 40, 850);
+
+ctx.fillStyle = "#FFFFFF";
+ctx.font = "17px Roboto";
+
+topTextChannels.forEach(([channelId, count], index) => {
+  const channel = message.guild.channels.cache.get(channelId);
+  const name = channel ? `#${channel.name}` : "Deleted Channel";
+
+  ctx.fillText(
+    `${index + 1}. ${name} | ${count} messages`,
+    50,
+    890 + index * 35
+  );
+});
+
+// ==========================================
+// TOP 3 VOICE CHANNELS
+// ==========================================
+
+const voiceChannelTotals = {};
+
+members.forEach(([, data]) => {
+  Object.entries(data.voiceChannels || {}).forEach(([channelId, seconds]) => {
+    voiceChannelTotals[channelId] =
+      (voiceChannelTotals[channelId] || 0) + seconds;
+  });
+});
+
+const topVoiceChannels = Object.entries(voiceChannelTotals)
+  .sort((a, b) => b[1] - a[1])
+  .slice(0, 3);
+
+ctx.fillStyle = "#00D9FF";
+ctx.font = "bold 22px Roboto";
+ctx.fillText("TOP 3 VOICE CHANNELS", 510, 850);
+
+ctx.fillStyle = "#FFFFFF";
+ctx.font = "17px Roboto";
+
+topVoiceChannels.forEach(([channelId, seconds], index) => {
+  const channel = message.guild.channels.cache.get(channelId);
+  const name = channel ? channel.name : "Deleted Channel";
+
+  ctx.fillText(
+    `${index + 1}. ${name} | ${(seconds / 3600).toFixed(2)} hours`,
+    520,
+    890 + index * 35
+  );
+});
   
 
 
   ctx.fillStyle = "#00D9FF";
   ctx.font = "bold 18px sans-serif";
-  ctx.fillText("ZOMB NETWORK // SERVER TRACKING", 40, 810);
+  ctx.fillText("ZOMB NETWORK // SERVER TRACKING", 40, 1050);
 
   ctx.fillStyle = "#667784";
   ctx.font = "13px sans-serif";
   ctx.fillText(
     `GENERATED ${new Date().toLocaleString()}`,
     40,
-    835
+    1075
   );
 
   const attachment = new AttachmentBuilder(
