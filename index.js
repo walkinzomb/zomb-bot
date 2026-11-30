@@ -17,7 +17,10 @@ const {
   ButtonBuilder,
   ButtonStyle,
   RoleSelectMenuBuilder,
-  StringSelectMenuBuilder
+  StringSelectMenuBuilder,
+  ModalBuilder,
+  TextInputBuilder,
+  TextInputStyle
 } = require("discord.js");
 
 const { createCanvas, GlobalFonts } = require("@napi-rs/canvas");
@@ -1564,7 +1567,72 @@ async function registerCommands() {
 // ==========================================
 // INTERACTION HANDLER
 // ==========================================
+// ==========================================
+// ZOMB VOICE CONTROL PANEL
+// ==========================================
 
+function buildVoiceControlPanel(channelId) {
+  const row1 = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`zomb_vc|rename|${channelId}`)
+      .setLabel("Rename")
+      .setStyle(ButtonStyle.Primary),
+
+    new ButtonBuilder()
+      .setCustomId(`zomb_vc|limit|${channelId}`)
+      .setLabel("User Limit")
+      .setStyle(ButtonStyle.Primary),
+
+    new ButtonBuilder()
+      .setCustomId(`zomb_vc|lock|${channelId}`)
+      .setLabel("Lock")
+      .setStyle(ButtonStyle.Secondary),
+
+    new ButtonBuilder()
+      .setCustomId(`zomb_vc|unlock|${channelId}`)
+      .setLabel("Unlock")
+      .setStyle(ButtonStyle.Secondary)
+  );
+
+  const row2 = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`zomb_vc|hide|${channelId}`)
+      .setLabel("Hide")
+      .setStyle(ButtonStyle.Secondary),
+
+    new ButtonBuilder()
+      .setCustomId(`zomb_vc|unhide|${channelId}`)
+      .setLabel("Unhide")
+      .setStyle(ButtonStyle.Secondary),
+
+    new ButtonBuilder()
+      .setCustomId(`zomb_vc|kick|${channelId}`)
+      .setLabel("Kick Member")
+      .setStyle(ButtonStyle.Danger),
+
+    new ButtonBuilder()
+      .setCustomId(`zomb_vc|transfer|${channelId}`)
+      .setLabel("Transfer")
+      .setStyle(ButtonStyle.Success)
+  );
+
+  return {
+    embeds: [
+      zombEmbed(
+        "VOICE ROOM CONTROL",
+        "Manage your personal voice room using the buttons below.\n\n" +
+        "**Rename:** Change your room name\n" +
+        "**User Limit:** Set the maximum members\n" +
+        "**Lock / Unlock:** Control who can join\n" +
+        "**Hide / Unhide:** Control room visibility\n" +
+        "**Kick Member:** Remove someone from your room\n" +
+        "**Transfer:** Give ownership to another member",
+        0x00C8FF
+      )
+    ],
+    components: [row1, row2]
+  };
+}
 client.on("interactionCreate", async interaction => {
   try {
     // Automatically convert plain-text interaction responses into embeds.
@@ -7136,6 +7204,9 @@ client.on("voiceStateUpdate", async (oldState, newState) => {
     saveVoiceRoomData();
 
     await member.voice.setChannel(room);
+    await room.send(
+  buildVoiceControlPanel(room.id)
+);
   }
 
   // ==========================================
