@@ -1692,45 +1692,45 @@ function buildVoiceControlPanel(channelId) {
   const row1 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`zomb_vc|lock|${channelId}`)
-      .setEmoji("🔒")
+      .setLabel("Lock")
       .setStyle(ButtonStyle.Secondary),
 
     new ButtonBuilder()
       .setCustomId(`zomb_vc|unlock|${channelId}`)
-      .setEmoji("🔓")
+      .setLabel("Unlock")
       .setStyle(ButtonStyle.Secondary),
 
     new ButtonBuilder()
       .setCustomId(`zomb_vc|hide|${channelId}`)
-      .setEmoji("🙈")
+      .setLabel("Hide")
       .setStyle(ButtonStyle.Secondary),
 
     new ButtonBuilder()
       .setCustomId(`zomb_vc|unhide|${channelId}`)
-      .setEmoji("👁️")
+      .setLabel("Reveal")
       .setStyle(ButtonStyle.Secondary)
   );
 
   const row2 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`zomb_vc|settings|${channelId}`)
-      .setEmoji("⚙️")
-      .setStyle(ButtonStyle.Primary),
+      .setLabel("Settings")
+      .setStyle(ButtonStyle.Secondary),
 
     new ButtonBuilder()
       .setCustomId(`zomb_vc|claim|${channelId}`)
-      .setEmoji("👑")
-      .setStyle(ButtonStyle.Success),
+      .setLabel("Claim")
+      .setStyle(ButtonStyle.Secondary),
 
     new ButtonBuilder()
       .setCustomId(`zomb_vc|transfer|${channelId}`)
-      .setEmoji("🔁")
-      .setStyle(ButtonStyle.Primary),
+      .setLabel("Transfer")
+      .setStyle(ButtonStyle.Secondary),
 
     new ButtonBuilder()
       .setCustomId(`zomb_vc|kick|${channelId}`)
-      .setEmoji("➖")
-      .setStyle(ButtonStyle.Danger)
+      .setLabel("Disconnect")
+      .setStyle(ButtonStyle.Secondary)
   );
 
   return {
