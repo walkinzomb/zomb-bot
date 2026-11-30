@@ -573,7 +573,7 @@ let antiNukeData = {
   serverWhitelist: ["1574119118175600640"]
 };
 
-
+const DATA_FILE = process.env.ANTINUKE_FILE || path.join("/data", "antinuke.json");
 function loadAntiNukeData() {
   try {
     if (!fs.existsSync(DATA_FILE)) {
@@ -8411,7 +8411,7 @@ async function start() {
 
   
 
-  saveVanityData();
+
 
   await registerCommands();
   await client.login(process.env.DISCORD_TOKEN);
