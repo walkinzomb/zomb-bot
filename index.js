@@ -3496,21 +3496,24 @@ const guildAutoresponders =
 
 const messageContent = message.content.trim().toLowerCase();
 
-for (const [trigger, data] of Object.entries(guildAutoresponders)) {
-  const normalizedTrigger = trigger.toLowerCase();
+// Never let autoresponders intercept ZOMB prefix commands
+if (!messageContent.startsWith("~")) {
+  for (const [trigger, data] of Object.entries(guildAutoresponders)) {
+    const normalizedTrigger = trigger.toLowerCase().trim();
 
-  if (
-    data.strict &&
-    messageContent === normalizedTrigger
-  ) {
-    return originalMessageReply(data.response);
-  }
+    if (
+      data.strict &&
+      messageContent === normalizedTrigger
+    ) {
+      return originalMessageReply(data.response);
+    }
 
-  if (
-    !data.strict &&
-    messageContent.includes(normalizedTrigger)
-  ) {
-    return originalMessageReply(data.response);
+    if (
+      !data.strict &&
+      messageContent.includes(normalizedTrigger)
+    ) {
+      return originalMessageReply(data.response);
+    }
   }
 }
 
