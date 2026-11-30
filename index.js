@@ -278,7 +278,34 @@ function saveVouchRoles() {
 
 const DATA_FILE = process.env.ANTINUKE_FILE ||
   path.join("/data", "antinuke.json");
+// ==========================================
+// ZOMB TEMPORARY VOICE ROOM STORAGE
+// ==========================================
 
+const VOICE_DATA_FILE = path.join("/data", "zomb-voice-rooms.json");
+
+let voiceRoomData = {};
+
+try {
+  if (fs.existsSync(VOICE_DATA_FILE)) {
+    voiceRoomData = JSON.parse(
+      fs.readFileSync(VOICE_DATA_FILE, "utf8")
+    );
+  }
+} catch (error) {
+  console.error("[ZOMB VOICE] Failed to load voice data:", error);
+}
+
+function saveVoiceRoomData() {
+  try {
+    fs.writeFileSync(
+      VOICE_DATA_FILE,
+      JSON.stringify(voiceRoomData, null, 2)
+    );
+  } catch (error) {
+    console.error("[ZOMB VOICE] Failed to save voice data:", error);
+  }
+}
 // ==========================================
 // ZOMB ALIAS STORAGE
 // ==========================================
@@ -2316,6 +2343,58 @@ recordMessageStat(message);
   
 let args = message.content.trim().split(/\s+/);
 let command = args[0].toLowerCase();
+// ==========================================
+// ZOMB VOICE CHANNEL SETUP
+// ==========================================
+
+if (command === "~vcsetup") {
+  if (
+    !message.member.permissions.has(
+      PermissionsBitField.Flags.ManageChannels
+    )
+  ) {
+    return message.reply(
+      "You need Manage Channels to use this command."
+    );
+  }
+
+  const guild = message.guild;
+
+  // Prevent duplicate setups
+  if (voiceRoomData[guild.id]?.categoryId) {
+    return message.reply(
+      "The ZOMB voice system is already configured."
+    );
+  }
+
+  const category = await guild.channels.create({
+    name: "ZOMB VOICE",
+    type: 4
+  });
+
+  const joinChannel = await guild.channels.create({
+    name: "Join to Create",
+    type: 2,
+    parent: category.id
+  });
+
+  voiceRoomData[guild.id] = {
+    categoryId: category.id,
+    joinChannelId: joinChannel.id,
+    rooms: {}
+  };
+
+  saveVoiceRoomData();
+
+  return message.reply({
+    embeds: [
+      zombEmbed(
+        "VOICE SYSTEM",
+        `Voice system successfully configured.\n\n**Category:** ${category}\n**Join to Create:** ${joinChannel}`
+      )
+    ]
+  });
+}
 
 // ==========================================
 // ZOMB MEMBER + SERVER STATS COMMANDS
