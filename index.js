@@ -1674,7 +1674,27 @@ async function registerCommands() {
 // ZOMB VOICE CONTROL PANEL
 // ==========================================
 
+
 function buildVoiceControlPanel(channelId) {
+  const embed = new EmbedBuilder()
+    .setColor(0x2B2D31)
+    .setAuthor({
+      name: "Voice Channel Controls",
+      iconURL: client.user.displayAvatarURL()
+    })
+    .setDescription(
+      "Manage your personal voice channel using the controls below.\n\n" +
+      "**Channel Settings**\n" +
+      "Rename — Change your channel name\n" +
+      "User Limit — Set the maximum number of members\n\n" +
+      "**Access Controls**\n" +
+      "Lock / Unlock — Manage who can join\n" +
+      "Hide / Unhide — Manage channel visibility\n\n" +
+      "**Member Management**\n" +
+      "Kick Member — Remove a member from your channel\n" +
+      "Transfer — Give channel ownership to another member"
+    );
+
   const row1 = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId(`zomb_vc|rename|${channelId}`)
@@ -1720,22 +1740,11 @@ function buildVoiceControlPanel(channelId) {
   );
 
   return {
-    embeds: [
-      zombEmbed(
-        "VOICE ROOM CONTROL",
-        "Manage your personal voice room using the buttons below.\n\n" +
-        "**Rename:** Change your room name\n" +
-        "**User Limit:** Set the maximum members\n" +
-        "**Lock / Unlock:** Control who can join\n" +
-        "**Hide / Unhide:** Control room visibility\n" +
-        "**Kick Member:** Remove someone from your room\n" +
-        "**Transfer:** Give ownership to another member",
-        0x00C8FF
-      )
-    ],
+    embeds: [embed],
     components: [row1, row2]
   };
 }
+
 client.on("interactionCreate", async interaction => {
   try {
     
@@ -2982,6 +2991,7 @@ let command = "~" + args[0].slice(prefix.length).toLowerCase();
 // ZOMB PREFIX COMMAND
 // ==========================================
 
+
 if (command === "~prefix") {
   if (!message.guild) return;
 
@@ -2990,22 +3000,32 @@ if (command === "~prefix") {
       PermissionFlagsBits.Administrator
     )
   ) {
-    return message.reply("You need Administrator permission to change the prefix.");
+    return message.reply(
+      "You need Administrator permission to change the prefix."
+    );
   }
 
   if (args[1]?.toLowerCase() !== "set" || !args[2]) {
-  return message.reply(
-    `Usage: \`${prefix}prefix set <new prefix>\`\nCurrent prefix: \`${prefix}\``
-  );
-}
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Configuration: prefix",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `Change the command prefix for this server.\n\n` +
+        `**Current Prefix**\n` +
+        `\`${prefix}\`\n\n` +
+        `**Usage**\n` +
+        `\`\`\`text\n` +
+        `${prefix}prefix set <new prefix>\n` +
+        `\`\`\``
+      );
 
-const newPrefix = args[2];
-
-  if (!newPrefix) {
-    return message.reply(
-      `Current server prefix: \`${prefix}\``
-    );
+    return message.reply({ embeds: [embed] });
   }
+
+  const newPrefix = args[2];
 
   if (newPrefix.length > 5 || /\s/.test(newPrefix)) {
     return message.reply(
@@ -3013,18 +3033,25 @@ const newPrefix = args[2];
     );
   }
 
+  const oldPrefix = prefixData[message.guild.id];
+
   prefixData[message.guild.id] = newPrefix;
 
   if (!savePrefixes()) {
-    delete prefixData[message.guild.id];
+    if (oldPrefix === undefined) {
+      delete prefixData[message.guild.id];
+    } else {
+      prefixData[message.guild.id] = oldPrefix;
+    }
 
     return message.reply("Could not save the new prefix.");
   }
 
   return message.reply(
-    `Server prefix changed to \`${newPrefix}\``
+    `Server prefix changed to \`${newPrefix}\`.`
   );
 }
+
 // ==========================================
 // ZOMB WARN COMMAND
 // ==========================================
@@ -3045,15 +3072,23 @@ if (command === "~warn") {
     });
   }
 
-  if (!args[1]) {
-  return message.reply({
-    embeds: [
-      zombEmbed(
-        "Missing User",
-        "Please provide a username, user mention, or user ID."
-      )
-    ]
-  });
+ if (!args[1]) {
+  const embed = new EmbedBuilder()
+    .setColor(0x2B2D31)
+    .setAuthor({
+      name: "Moderation: warn",
+      iconURL: client.user.displayAvatarURL()
+    })
+    .setDescription(
+      `Issue a warning to a member of this server.\n\n` +
+      `**Usage**\n` +
+      `\`\`\`text\n` +
+      `${prefix}warn <member> [reason]\n` +
+      `${prefix}warn @member Spamming\n` +
+      `\`\`\``
+    );
+
+  return message.reply({ embeds: [embed] });
 }
 
 const target =
@@ -3061,15 +3096,8 @@ const target =
   await message.guild.members.fetch(args[1]).catch(() => null);
 
   if (!target) {
-    return message.reply({
-      embeds: [
-        zombEmbed(
-          "Invalid User",
-          "Usage: `~warn @user [reason]`"
-        )
-      ]
-    });
-  }
+  return message.reply("That member could not be found in this server.");
+}
 
   if (target.id === message.author.id) {
     return message.reply({
@@ -3120,34 +3148,36 @@ const target =
   const total =
     warningsData[message.guild.id][target.id].length;
 
-  return message.reply({
-    embeds: [
-      zombEmbed(
-        "Member Warned",
-        `**Member:** ${target}\n` +
-        `**Moderator:** ${message.author}\n` +
-        `**Reason:** ${reason}\n` +
-        `**Warning:** #${total}`
-      )
-    ]
-  });
+  const embed = new EmbedBuilder()
+  .setColor(0x2B2D31)
+  .setAuthor({
+    name: "Moderation: warn",
+    iconURL: client.user.displayAvatarURL()
+  })
+  .setDescription(
+    `Successfully warned **${target.user.tag}**.\n\n` +
+    `**Moderator:** ${message.author}\n` +
+    `**Reason:** ${reason}\n` +
+    `**Warning:** #${total}`
+  );
+
+return message.reply({ embeds: [embed] });
 }
 
 
-if (command === "~warn") {
+// ==========================================
+// ZOMB WARNINGS
+// ==========================================
+
+if (command === "~warnings") {
   if (!message.guild) return;
 
   if (!message.member.permissions.has(
     PermissionFlagsBits.ModerateMembers
   )) {
-    return message.reply({
-      embeds: [
-        zombEmbed(
-          "Missing Permissions",
-          "You need Moderate Members permission to use this command."
-        )
-      ]
-    });
+    return message.reply(
+      "You need the Moderate Members permission."
+    );
   }
 
   const target =
@@ -3155,150 +3185,266 @@ if (command === "~warn") {
     await message.guild.members.fetch(args[1]).catch(() => null);
 
   if (!target) {
-    return message.reply({
-      embeds: [
-        zombEmbed(
-          "Invalid User",
-          "Usage: `~warn @user [reason]`"
-        )
-      ]
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Moderation: warnings",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `View a member's warning history.\n\n` +
+        `**Usage**\n` +
+        `\`\`\`text\n${prefix}warnings <member>\n\`\`\``
+      );
+
+    return message.reply({ embeds: [embed] });
+  }
+
+  const warnings =
+    warningsData[message.guild.id]?.[target.id] || [];
+
+  if (warnings.length === 0) {
+    return message.reply(
+      `**${target.user.tag}** has no warnings.`
+    );
+  }
+
+  const description = warnings
+    .slice(-10)
+    .map((warning, index) => {
+      const warningNumber =
+        warnings.length - Math.min(warnings.length, 10) + index + 1;
+
+      const date = Math.floor(warning.timestamp / 1000);
+
+      return (
+        `**Warning #${warningNumber}**\n` +
+        `**Reason:** ${warning.reason}\n` +
+        `**Moderator:** <@${warning.moderator}>\n` +
+        `**Date:** <t:${date}:f>`
+      );
+    })
+    .join("\n\n");
+
+  const embed = new EmbedBuilder()
+    .setColor(0x2B2D31)
+    .setAuthor({
+      name: "Moderation: warnings",
+      iconURL: client.user.displayAvatarURL()
+    })
+    .setDescription(
+      `**Member:** ${target.user.tag}\n` +
+      `**Total Warnings:** ${warnings.length}\n\n` +
+      description
+    )
+    .setFooter({
+      text: "Showing the 10 most recent warnings"
     });
-  }
 
-  if (target.id === message.author.id) {
-    return message.reply({
-      embeds: [
-        zombEmbed("Invalid User", "You cannot warn yourself.")
-      ]
-    });
-  }
-
-  if (target.user.bot) {
-    return message.reply({
-      embeds: [
-        zombEmbed("Invalid User", "You cannot warn a bot.")
-      ]
-    });
-  }
-
-  if (!warningsData[message.guild.id]) {
-    warningsData[message.guild.id] = {};
-  }
-
-  if (!warningsData[message.guild.id][target.id]) {
-    warningsData[message.guild.id][target.id] = [];
-  }
-
-  const reason =
-    args.slice(2).join(" ") || "No reason provided";
-
-  const warning = {
-    id: Date.now().toString(),
-    moderator: message.author.id,
-    reason,
-    timestamp: Date.now()
-  };
-
-  warningsData[message.guild.id][target.id].push(warning);
-
-  if (!saveWarnings()) {
-    warningsData[message.guild.id][target.id].pop();
-
-    return message.reply({
-      embeds: [
-        zombEmbed("Error", "The warning could not be saved.")
-      ]
-    });
-  }
-
-  const total =
-    warningsData[message.guild.id][target.id].length;
-
-  return message.reply({
-    embeds: [
-      zombEmbed(
-        "Member Warned",
-        `**Member:** ${target}\n` +
-        `**Moderator:** ${message.author}\n` +
-        `**Reason:** ${reason}\n` +
-        `**Warning:** #${total}`
-      )
-    ]
-  });
+  return message.reply({ embeds: [embed] });
 }
+
 // ==========================================
-// ZOMB CLEAR WARNINGS
+// ZOMB UNWARN
 // ==========================================
 
-if (command === "~clearwarnings") {
+if (command === "~unwarn") {
   if (!message.guild) return;
 
   if (!message.member.permissions.has(
     PermissionFlagsBits.ModerateMembers
   )) {
-    return message.reply({
-      embeds: [
-        zombEmbed("Missing Permissions", "You need Moderate Members permission to use this command.")
-      ]
-    });
+    return message.reply(
+      "You need the Moderate Members permission."
+    );
   }
+
+  const warningNumber = Number(args[args.length - 1]);
+
+  const targetInput = args.slice(1, -1).join(" ").toLowerCase();
 
   const target =
     message.mentions.members.first() ||
-    await message.guild.members.fetch(args[1]).catch(() => null);
+    message.guild.members.cache.get(targetInput) ||
+    message.guild.members.cache.find(member =>
+      member.user.username.toLowerCase() === targetInput ||
+      member.displayName.toLowerCase() === targetInput ||
+      member.user.username.toLowerCase().startsWith(targetInput) ||
+      member.displayName.toLowerCase().startsWith(targetInput)
+    ) ||
+    await message.guild.members.fetch(targetInput).catch(() => null);
 
-  if (!target) {
-    return message.reply({
-      embeds: [
-        zombEmbed("Invalid User", "Usage: `~clearwarnings @user`")
-      ]
-    });
+  if (
+    !target ||
+    !Number.isInteger(warningNumber) ||
+    warningNumber < 1
+  ) {
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Moderation: unwarn",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `Remove a specific warning from a member.\n\n` +
+        `**Usage**\n` +
+        `\`\`\`text\n` +
+        `${prefix}unwarn <member> <warning number>\n` +
+        `${prefix}unwarn @member 2\n` +
+        `\`\`\``
+      );
+
+    return message.reply({ embeds: [embed] });
   }
 
   const userWarnings =
     warningsData[message.guild.id]?.[target.id] || [];
 
   if (userWarnings.length === 0) {
-    return message.reply({
-      embeds: [
-        zombEmbed("Warning History", `${target} has no warnings to clear.`)
-      ]
-    });
+    return message.reply(
+      `**${target.user.tag}** has no warnings.`
+    );
   }
 
-  const total = userWarnings.length;
+  if (warningNumber > userWarnings.length) {
+    return message.reply(
+      `Warning #${warningNumber} does not exist. **${target.user.tag}** has ${userWarnings.length} warnings.`
+    );
+  }
 
-  delete warningsData[message.guild.id][target.id];
+  const removedWarning = userWarnings.splice(
+    warningNumber - 1,
+    1
+  )[0];
 
   if (!saveWarnings()) {
-    warningsData[message.guild.id][target.id] = userWarnings;
+    userWarnings.splice(warningNumber - 1, 0, removedWarning);
 
-    return message.reply({
-      embeds: [
-        zombEmbed("Error", "Warnings could not be cleared.")
-      ]
-    });
+    return message.reply(
+      "The warning could not be removed because saving failed."
+    );
   }
 
-  return message.reply({
-    embeds: [
-      zombEmbed(
-        "Warnings Cleared",
-        `**Member:** ${target}\n**Warnings Removed:** ${total}\n**Moderator:** ${message.author}`
-      )
-    ]
-  });
+  const embed = new EmbedBuilder()
+    .setColor(0x2B2D31)
+    .setAuthor({
+      name: "Moderation: unwarn",
+      iconURL: client.user.displayAvatarURL()
+    })
+    .setDescription(
+      `Successfully removed warning #${warningNumber} from **${target.user.tag}**.\n\n` +
+      `**Reason:** ${removedWarning.reason}\n` +
+      `**Moderator:** ${message.author}\n` +
+      `**Remaining Warnings:** ${userWarnings.length}`
+    );
+
+  return message.reply({ embeds: [embed] });
 }
+
+// ==========================================
+// ZOMB CLEAR WARNINGS
+// ==========================================
+
+if (
+  command === "~clearwarnings" ||
+  command === "~clearws" ||
+  command === "~clearwarns"
+) {
+  if (!message.guild) return;
+
+  if (!message.member.permissions.has(
+    PermissionFlagsBits.ModerateMembers
+  )) {
+    return message.reply(
+      "You need the Moderate Members permission."
+    );
+  }
+
+  const search = args.slice(1).join(" ").toLowerCase();
+
+  const target =
+    message.mentions.members.first() ||
+    message.guild.members.cache.get(search) ||
+    message.guild.members.cache.find(member =>
+      member.user.username.toLowerCase() === search ||
+      member.displayName.toLowerCase() === search ||
+      member.user.username.toLowerCase().startsWith(search) ||
+      member.displayName.toLowerCase().startsWith(search)
+    ) ||
+    await message.guild.members.fetch(search).catch(() => null);
+
+  if (!target) {
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Moderation: clear warnings",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `Clear all warnings from a member.\n\n` +
+        `**Usage**\n` +
+        `\`\`\`text\n` +
+        `${prefix}clearwarnings <member>\n` +
+        `${prefix}clearws <member>\n` +
+        `${prefix}clearwarns <member>\n` +
+        `\`\`\`\n` +
+        `**Accepted:** Mention, user ID, username, or short name.`
+      );
+
+    return message.reply({ embeds: [embed] });
+  }
+
+  const guildWarnings = warningsData[message.guild.id];
+  const existingWarnings = guildWarnings?.[target.id] || [];
+
+  if (existingWarnings.length === 0) {
+    return message.reply(
+      `**${target.user.tag}** has no warnings to clear.`
+    );
+  }
+
+  delete guildWarnings[target.id];
+
+  if (!saveWarnings()) {
+    guildWarnings[target.id] = existingWarnings;
+
+    return message.reply(
+      "The warnings could not be cleared because saving failed."
+    );
+  }
+
+  const embed = new EmbedBuilder()
+    .setColor(0x2B2D31)
+    .setAuthor({
+      name: "Moderation: clear warnings",
+      iconURL: client.user.displayAvatarURL()
+    })
+    .setDescription(
+      `Successfully cleared all warnings for **${target.user.tag}**.\n\n` +
+      `**Warnings Removed:** ${existingWarnings.length}\n` +
+      `**Moderator:** ${message.author}`
+    );
+
+  return message.reply({ embeds: [embed] });
+}
+
 // ==========================================
 // ZOMB VOICE CHANNEL SETUP
 // ==========================================
 
-if (command === "~vcsetup") {
+
+if (
+  command === "~vcsetup" ||
+  (command === "~vc" && args[1]?.toLowerCase() === "setup") ||
+  command === "~vcset"
+) {
   if (!message.guild) return;
 
-  if (!message.member.permissions.has(
-    PermissionsBitField.Flags.ManageChannels
-  )) {
+  if (
+    !message.member.permissions.has(
+      PermissionsBitField.Flags.ManageChannels
+    )
+  ) {
     return message.reply(
       "You need Manage Channels to use this command."
     );
@@ -3312,17 +3458,68 @@ if (command === "~vcsetup") {
     );
   }
 
-  try {
-    const category = await guild.channels.create({
-      name: "ZOMB VOICE",
-      type: ChannelType.GuildCategory
-    });
+  let category = null;
+  let joinChannel = null;
+  let createdCategory = false;
 
-    const joinChannel = await guild.channels.create({
+  try {
+    // ==========================================
+    // USE AN EXISTING CATEGORY
+    // ~vcset CATEGORY_ID
+    // ==========================================
+
+    if (command === "~vcset") {
+      const categoryId = args[1];
+
+      if (!categoryId || !/^\d{17,20}$/.test(categoryId)) {
+        return message.reply({
+          embeds: [
+            zombEmbed(
+              "VOICE SYSTEM",
+              `**Usage**\n\`\`\`text\n${prefix}vcset <category ID>\n\`\`\`\nProvide the ID of an existing server category.`
+            )
+          ]
+        });
+      }
+
+      category = await guild.channels
+        .fetch(categoryId)
+        .catch(() => null);
+
+      if (!category || category.type !== ChannelType.GuildCategory) {
+        return message.reply(
+          "That ID does not belong to a valid category in this server."
+        );
+      }
+    }
+
+    // ==========================================
+    // CREATE A NEW CATEGORY
+    // ~vcsetup OR ~vc setup
+    // ==========================================
+
+    else {
+      category = await guild.channels.create({
+        name: "ZOMB VOICE",
+        type: ChannelType.GuildCategory
+      });
+
+      createdCategory = true;
+    }
+
+    // ==========================================
+    // CREATE JOIN TO CREATE CHANNEL
+    // ==========================================
+
+    joinChannel = await guild.channels.create({
       name: "Join to Create",
       type: ChannelType.GuildVoice,
       parent: category.id
     });
+
+    // ==========================================
+    // SAVE VOICE SYSTEM DATA
+    // ==========================================
 
     voiceRoomData[guild.id] = {
       categoryId: category.id,
@@ -3343,6 +3540,15 @@ if (command === "~vcsetup") {
 
   } catch (error) {
     console.error("[ZOMB VCSETUP ERROR]", error);
+
+    // Clean up anything created if setup fails.
+    if (joinChannel) {
+      await joinChannel.delete().catch(() => {});
+    }
+
+    if (createdCategory && category) {
+      await category.delete().catch(() => {});
+    }
 
     return message.reply(
       "Voice setup failed. Check that ZOMB has Manage Channels permission."
@@ -3788,6 +3994,7 @@ if (command === "~avatar" || command === "~av") {
 // ZOMB SERVER INFO
 // ==========================================
 
+
 if (command === "~serverinfo" || command === "~si") {
   const guild = message.guild;
 
@@ -3796,6 +4003,7 @@ if (command === "~serverinfo" || command === "~si") {
   const owner = await guild.fetchOwner().catch(() => null);
 
   const totalMembers = guild.memberCount;
+
   const botCount = guild.members.cache.filter(
     member => member.user.bot
   ).size;
@@ -3833,7 +4041,8 @@ if (command === "~serverinfo" || command === "~si") {
   const embed = new EmbedBuilder()
     .setColor(0x2B2D31)
     .setAuthor({
-      name: "ZOMB | SERVER INFORMATION"
+      name: "Server Information",
+      iconURL: client.user.displayAvatarURL()
     })
     .setTitle(guild.name)
     .setThumbnail(
@@ -3847,7 +4056,7 @@ if (command === "~serverinfo" || command === "~si") {
       },
       {
         name: "Owner",
-        value: owner ? `${owner.user.tag}` : "Unknown",
+        value: owner ? owner.user.tag : "Unknown",
         inline: true
       },
       {
@@ -3857,12 +4066,18 @@ if (command === "~serverinfo" || command === "~si") {
       },
       {
         name: "Members",
-        value: `Total: **${totalMembers}**\nHumans: **${humanCount}**\nBots: **${botCount}**`,
+        value:
+          `Total: **${totalMembers}**\n` +
+          `Humans: **${humanCount}**\n` +
+          `Bots: **${botCount}**`,
         inline: true
       },
       {
         name: "Channels",
-        value: `Text: **${textChannels}**\nVoice: **${voiceChannels}**\nCategories: **${categories}**`,
+        value:
+          `Text: **${textChannels}**\n` +
+          `Voice: **${voiceChannels}**\n` +
+          `Categories: **${categories}**`,
         inline: true
       },
       {
@@ -3872,19 +4087,18 @@ if (command === "~serverinfo" || command === "~si") {
       },
       {
         name: "Boosts",
-        value: `Count: **${guild.premiumSubscriptionCount ?? 0}**\nLevel: **${guild.premiumTier}**`,
+        value:
+          `Count: **${guild.premiumSubscriptionCount ?? 0}**\n` +
+          `Level: **${guild.premiumTier}**`,
         inline: true
       },
       {
         name: "Verification Level",
-        value: verificationLevels[guild.verificationLevel] || "Unknown",
+        value:
+          verificationLevels[guild.verificationLevel] || "Unknown",
         inline: true
       }
-    )
-    .setFooter({
-      text: "ZOMB SECURITY"
-    })
-    .setTimestamp();
+    );
 
   const icon = guild.iconURL({
     extension: "png",
@@ -3905,13 +4119,22 @@ if (command === "~serverinfo" || command === "~si") {
  // ZOMB FORCE NAME TOGGLE
  // ==========================================
 
-if (command === "~fn" || command === "~forcename") {
+if (
+  command === "~fn" ||
+  command === "~forcename" ||
+  command === "~nick" ||
+  command === "~nickname"
+) {
+  if (!message.guild) return;
+
   if (
     !message.member.permissions.has(
       PermissionsBitField.Flags.ManageNicknames
     )
   ) {
-    return message.reply("You need the Manage Nicknames permission.");
+    return message.reply(
+      "You need the Manage Nicknames permission."
+    );
   }
 
   const mentionedMember = message.mentions.members.first();
@@ -3921,9 +4144,25 @@ if (command === "~fn" || command === "~forcename") {
     await message.guild.members.fetch(args[1]).catch(() => null);
 
   if (!target) {
-    return message.reply(
-      "Usage: `~fn @user [NewName]` or `~forcename @user [NewName]`"
-    );
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Moderation: nickname",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `Change or reset a member's nickname.\n\n` +
+        `**Usage**\n` +
+        `\`\`\`text\n` +
+        `${prefix}nick <member> <new name>\n` +
+        `${prefix}nickname <member> <new name>\n` +
+        `${prefix}fn <member> <new name>\n` +
+        `${prefix}nick <member>\n` +
+        `\`\`\`\n` +
+        `**Aliases:** nick, nickname, fn, forcename`
+      );
+
+    return message.reply({ embeds: [embed] });
   }
 
   if (target.id === message.author.id) {
@@ -3938,7 +4177,7 @@ if (command === "~fn" || command === "~forcename") {
     target.roles.highest.position >= botMember.roles.highest.position
   ) {
     return message.reply(
-      "You cannot change the nickname of this member because of role hierarchy."
+      "You cannot change this member's nickname because of role hierarchy."
     );
   }
 
@@ -3949,17 +4188,17 @@ if (command === "~fn" || command === "~forcename") {
     forceNames[guildId] = {};
   }
 
-  // GET NAME AFTER THE MEMBER MENTION OR ID
- const nameStart = mentionedMember ? 2 : 2;
-  const newName = args.slice(nameStart).join(" ").trim();
+  const newName = args.slice(2).join(" ").trim();
 
-  // RESET WHEN NO NAME IS PROVIDED
+  // RESET FORCE NAME
   if (!newName) {
     if (!forceNames[guildId][userId]) {
       return message.reply(
         "This member does not have a ZOMB force name."
       );
     }
+
+    const previousName = forceNames[guildId][userId];
 
     try {
       await target.setNickname(
@@ -3968,13 +4207,31 @@ if (command === "~fn" || command === "~forcename") {
       );
 
       delete forceNames[guildId][userId];
-      saveForceNames();
 
-      return message.reply(
-        `Reset **${target.user.tag}** back to their normal Discord username.`
-      );
+      if (!saveForceNames()) {
+        forceNames[guildId][userId] = previousName;
+
+        return message.reply(
+          "The nickname was reset, but the force-name data could not be saved."
+        );
+      }
+
+      const embed = new EmbedBuilder()
+        .setColor(0x2B2D31)
+        .setAuthor({
+          name: "Moderation: nickname",
+          iconURL: client.user.displayAvatarURL()
+        })
+        .setDescription(
+          `Successfully reset **${target.user.tag}** to their normal Discord username.\n\n` +
+          `**Moderator:** ${message.author}`
+        );
+
+      return message.reply({ embeds: [embed] });
+
     } catch (error) {
       console.error("[ZOMB FORCE NAME RESET ERROR]", error);
+
       return message.reply(
         "I could not reset this member's nickname."
       );
@@ -3982,7 +4239,9 @@ if (command === "~fn" || command === "~forcename") {
   }
 
   if (newName.length > 32) {
-    return message.reply("Nicknames cannot exceed 32 characters.");
+    return message.reply(
+      "Nicknames cannot exceed 32 characters."
+    );
   }
 
   // APPLY OR CHANGE FORCE NAME
@@ -3992,17 +4251,39 @@ if (command === "~fn" || command === "~forcename") {
       `ZOMB force name applied by ${message.author.tag}`
     );
 
+    const previousName = forceNames[guildId][userId];
+
     forceNames[guildId][userId] = newName;
 
     if (!saveForceNames()) {
-      console.error("[ZOMB FORCE NAME] Could not save force name data.");
+      if (previousName === undefined) {
+        delete forceNames[guildId][userId];
+      } else {
+        forceNames[guildId][userId] = previousName;
+      }
+
+      return message.reply(
+        "The nickname was changed, but the force-name data could not be saved."
+      );
     }
 
-    return message.reply(
-      `**${target.user.tag}** now has the ZOMB force name **${newName}**.`
-    );
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Moderation: nickname",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `Successfully changed **${target.user.tag}**'s nickname.\n\n` +
+        `**New Nickname:** ${newName}\n` +
+        `**Moderator:** ${message.author}`
+      );
+
+    return message.reply({ embeds: [embed] });
+
   } catch (error) {
     console.error("[ZOMB FORCE NAME ERROR]", error);
+
     return message.reply(
       "I could not change this member's nickname."
     );
@@ -4874,6 +5155,7 @@ if (command === "~ticket") {
 // ZOMB ROLE COMMANDS
 // ==========================================
 
+
 if (
   command === "~r" ||
   command === "~role" ||
@@ -4881,16 +5163,15 @@ if (
   command === "~roleinfo" ||
   command === "~roles"
 ) {
+  if (!message.guild) return;
 
   await message.guild.roles.fetch();
 
-  
   // ==========================================
   // VIEW ALL SERVER ROLES
   // ==========================================
 
   if (command === "~roles") {
-    // Fetch all members so role counts are accurate.
     await message.guild.members.fetch();
 
     const roles = message.guild.roles.cache
@@ -4906,8 +5187,11 @@ if (
     });
 
     const embed = new EmbedBuilder()
-      .setColor(0x2b2d31)
-      .setTitle("ZOMB SERVER ROLES")
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Server: roles",
+        iconURL: client.user.displayAvatarURL()
+      })
       .setDescription(
         description.join("\n") || "No roles found."
       )
@@ -4918,18 +5202,23 @@ if (
     return message.reply({ embeds: [embed] });
   }
 
-
   // ==========================================
   // ROLE PERMISSIONS
   // ==========================================
 
-  if (!hasCommandPermission(PermissionsBitField.Flags.ManageRoles)) {
-    return message.reply("You need Manage Roles permission to use this command.");
+  if (!hasCommandPermission(
+    PermissionsBitField.Flags.ManageRoles
+  )) {
+    return message.reply(
+      "You need Manage Roles permission to use this command."
+    );
   }
 
   const botMember = await message.guild.members.fetchMe();
 
-  if (!botMember.permissions.has(PermissionsBitField.Flags.ManageRoles)) {
+  if (!botMember.permissions.has(
+    PermissionsBitField.Flags.ManageRoles
+  )) {
     return message.reply("ZOMB needs Manage Roles permission.");
   }
 
@@ -4961,29 +5250,53 @@ if (
 
   // ==========================================
   // CREATE ROLE
-  // ~r create VIP
-  // ~role create VIP
   // ==========================================
 
   if (action === "create") {
     const roleName = args.slice(2).join(" ").trim();
 
     if (!roleName) {
-      return message.reply("Usage: `~r create Role Name`");
+      const embed = new EmbedBuilder()
+        .setColor(0x2B2D31)
+        .setAuthor({
+          name: "Role management: create",
+          iconURL: client.user.displayAvatarURL()
+        })
+        .setDescription(
+          `Create a new server role.\n\n` +
+          `**Usage**\n` +
+          `\`\`\`text\n${prefix}r create <role name>\n\`\`\``
+        );
+
+      return message.reply({ embeds: [embed] });
     }
 
-    const role = await message.guild.roles.create({
-      name: roleName,
-      reason: `Role created by ${message.author.tag}`
-    });
+    try {
+      const role = await message.guild.roles.create({
+        name: roleName,
+        reason: `Role created by ${message.author.tag}`
+      });
 
-    return message.reply(`Successfully created the ${role} role.`);
+      const embed = new EmbedBuilder()
+        .setColor(0x2B2D31)
+        .setAuthor({
+          name: "Role management: create",
+          iconURL: client.user.displayAvatarURL()
+        })
+        .setDescription(
+          `Successfully created the ${role} role.\n\n` +
+          `**Moderator:** ${message.author}`
+        );
+
+      return message.reply({ embeds: [embed] });
+    } catch (error) {
+      console.error("[ZOMB ROLE CREATE ERROR]", error);
+      return message.reply("ZOMB could not create that role.");
+    }
   }
 
   // ==========================================
   // CHANGE ROLE COLOR
-  // ~r color @VIP red
-  // ~role color @VIP #ff0000
   // ==========================================
 
   if (action === "color") {
@@ -5013,9 +5326,23 @@ if (
       : args.slice(2, -1).join(" ").trim();
 
     if (!roleInput || !colorValue) {
-      return message.reply(
-        "Usage: `~r color @role red` or `~r color @role #ff0000`"
-      );
+      const embed = new EmbedBuilder()
+        .setColor(0x2B2D31)
+        .setAuthor({
+          name: "Role management: color",
+          iconURL: client.user.displayAvatarURL()
+        })
+        .setDescription(
+          `Change a role's color.\n\n` +
+          `**Usage**\n` +
+          `\`\`\`text\n` +
+          `${prefix}r color <role> <color>\n` +
+          `${prefix}r color @VIP red\n` +
+          `${prefix}r color @VIP #ff0000\n` +
+          `\`\`\``
+        );
+
+      return message.reply({ embeds: [embed] });
     }
 
     const role = findRole(roleInput);
@@ -5024,30 +5351,47 @@ if (
       return message.reply("I couldn't find one matching role.");
     }
 
-   if (
-  role.managed ||
-  (message.author.id !== ZOMB_OWNER_ID &&
-message.author.id !== message.guild.ownerId &&
-    role.position >= message.member.roles.highest.position) ||
-  role.position >= botMember.roles.highest.position
-) {
-  return message.reply("You cannot manage that role.");
-}
+    if (
+      role.managed ||
+      (
+        message.author.id !== ZOMB_OWNER_ID &&
+        message.author.id !== message.guild.ownerId &&
+        role.position >= message.member.roles.highest.position
+      ) ||
+      role.position >= botMember.roles.highest.position
+    ) {
+      return message.reply("You cannot manage that role.");
+    }
+
     const color = colorNames[colorValue.toLowerCase()] || colorValue;
 
     if (!/^#?[0-9a-fA-F]{6}$/.test(color)) {
       return message.reply("Please provide a valid color name or hex code.");
     }
 
-    await role.setColor(color);
+    try {
+      await role.setColor(color);
 
-    return message.reply(`Successfully changed ${role.name}'s color to ${color}.`);
+      const embed = new EmbedBuilder()
+        .setColor(0x2B2D31)
+        .setAuthor({
+          name: "Role management: color",
+          iconURL: client.user.displayAvatarURL()
+        })
+        .setDescription(
+          `Successfully changed **${role.name}**'s color.\n\n` +
+          `**New Color:** ${color}`
+        );
+
+      return message.reply({ embeds: [embed] });
+    } catch (error) {
+      console.error("[ZOMB ROLE COLOR ERROR]", error);
+      return message.reply("ZOMB could not change that role's color.");
+    }
   }
 
   // ==========================================
   // ROLE ICON
-  // ~r icon @VIP :emoji:
-  // ~role icon @VIP :emoji:
   // ==========================================
 
   if (action === "icon") {
@@ -5059,9 +5403,19 @@ message.author.id !== message.guild.ownerId &&
       : args.slice(2, -1).join(" ").trim();
 
     if (!roleInput || !emojiInput) {
-      return message.reply(
-        "Usage: `~r icon @role :serveremoji:`"
-      );
+      const embed = new EmbedBuilder()
+        .setColor(0x2B2D31)
+        .setAuthor({
+          name: "Role management: icon",
+          iconURL: client.user.displayAvatarURL()
+        })
+        .setDescription(
+          `Change a role's icon using a server emoji.\n\n` +
+          `**Usage**\n` +
+          `\`\`\`text\n${prefix}r icon <role> <server emoji>\n\`\`\``
+        );
+
+      return message.reply({ embeds: [embed] });
     }
 
     const role = findRole(roleInput);
@@ -5070,10 +5424,15 @@ message.author.id !== message.guild.ownerId &&
       return message.reply("I couldn't find that role.");
     }
 
-    if (role.managed || (message.author.id !== ZOMB_OWNER_ID &&
-message.author.id !== message.guild.ownerId&&
-  role.position >= message.member.roles.highest.position) ||
-        role.position >= botMember.roles.highest.position) {
+    if (
+      role.managed ||
+      (
+        message.author.id !== ZOMB_OWNER_ID &&
+        message.author.id !== message.guild.ownerId &&
+        role.position >= message.member.roles.highest.position
+      ) ||
+      role.position >= botMember.roles.highest.position
+    ) {
       return message.reply("You cannot manage that role.");
     }
 
@@ -5094,7 +5453,17 @@ message.author.id !== message.guild.ownerId&&
         emoji.imageURL({ extension: "png", size: 256 })
       );
 
-      return message.reply(`Successfully changed the icon for ${role.name}.`);
+      const embed = new EmbedBuilder()
+        .setColor(0x2B2D31)
+        .setAuthor({
+          name: "Role management: icon",
+          iconURL: client.user.displayAvatarURL()
+        })
+        .setDescription(
+          `Successfully changed the icon for **${role.name}**.`
+        );
+
+      return message.reply({ embeds: [embed] });
     } catch (error) {
       console.error("[ZOMB] Role icon error:", error);
 
@@ -5106,8 +5475,6 @@ message.author.id !== message.guild.ownerId&&
 
   // ==========================================
   // DELETE ROLE
-  // ~r delete @VIP
-  // ~role delete @VIP
   // ==========================================
 
   if (action === "delete") {
@@ -5118,7 +5485,19 @@ message.author.id !== message.guild.ownerId&&
       : args.slice(2).join(" ").trim();
 
     if (!roleInput) {
-      return message.reply("Usage: `~r delete @role`");
+      const embed = new EmbedBuilder()
+        .setColor(0x2B2D31)
+        .setAuthor({
+          name: "Role management: delete",
+          iconURL: client.user.displayAvatarURL()
+        })
+        .setDescription(
+          `Delete a server role.\n\n` +
+          `**Usage**\n` +
+          `\`\`\`text\n${prefix}r delete <role>\n\`\`\``
+        );
+
+      return message.reply({ embeds: [embed] });
     }
 
     const role = findRole(roleInput);
@@ -5127,18 +5506,39 @@ message.author.id !== message.guild.ownerId&&
       return message.reply("I couldn't find that role.");
     }
 
-    if (role.managed || (message.author.id !== ZOMB_OWNER_ID &&
-message.author.id !== message.guild.ownerId &&
-  role.position >= message.member.roles.highest.position) ||
-        role.position >= botMember.roles.highest.position) {
+    if (
+      role.managed ||
+      (
+        message.author.id !== ZOMB_OWNER_ID &&
+        message.author.id !== message.guild.ownerId &&
+        role.position >= message.member.roles.highest.position
+      ) ||
+      role.position >= botMember.roles.highest.position
+    ) {
       return message.reply("You cannot delete that role.");
     }
 
     const roleName = role.name;
 
-    await role.delete(`Deleted by ${message.author.tag}`);
+    try {
+      await role.delete(`Deleted by ${message.author.tag}`);
 
-    return message.reply(`Successfully deleted the ${roleName} role.`);
+      const embed = new EmbedBuilder()
+        .setColor(0x2B2D31)
+        .setAuthor({
+          name: "Role management: delete",
+          iconURL: client.user.displayAvatarURL()
+        })
+        .setDescription(
+          `Successfully deleted the **${roleName}** role.\n\n` +
+          `**Moderator:** ${message.author}`
+        );
+
+      return message.reply({ embeds: [embed] });
+    } catch (error) {
+      console.error("[ZOMB ROLE DELETE ERROR]", error);
+      return message.reply("ZOMB could not delete that role.");
+    }
   }
 
   // ==========================================
@@ -5153,7 +5553,19 @@ message.author.id !== message.guild.ownerId &&
     const role = findRole(roleInput);
 
     if (!role) {
-      return message.reply("I couldn't find that role in this server.");
+      const embed = new EmbedBuilder()
+        .setColor(0x2B2D31)
+        .setAuthor({
+          name: "Role management: info",
+          iconURL: client.user.displayAvatarURL()
+        })
+        .setDescription(
+          `View members who have a specific role.\n\n` +
+          `**Usage**\n` +
+          `\`\`\`text\n${prefix}roleinfo <role>\n${prefix}ir <role>\n\`\`\``
+        );
+
+      return message.reply({ embeds: [embed] });
     }
 
     await message.guild.members.fetch();
@@ -5161,24 +5573,28 @@ message.author.id !== message.guild.ownerId &&
     const members = role.members.map(member => member.user.tag);
 
     const embed = new EmbedBuilder()
-      .setColor(role.color || 0x2b2d31)
-      .setTitle(`MEMBERS IN ${role.name}`)
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Role management: info",
+        iconURL: client.user.displayAvatarURL()
+      })
       .setDescription(
-        members.length
-          ? members.map((name, i) => `**${i + 1}.** ${name}`).join("\n")
-          : "Nobody currently has this role."
+        `**Role:** ${role.name}\n\n` +
+        (
+          members.length
+            ? members.map((name, i) => `**${i + 1}.** ${name}`).join("\n")
+            : "Nobody currently has this role."
+        )
       )
-      .setFooter({ text: `Total members: ${members.length}` });
+      .setFooter({
+        text: `Total members: ${members.length}`
+      });
 
     return message.reply({ embeds: [embed] });
   }
 
   // ==========================================
-  // ROLE TOGGLE
-  // ==========================================
-
-   // ==========================================
-  // MEMBER NAME / MENTION SEARCH
+  // ROLE TOGGLE / MEMBER SEARCH
   // ==========================================
 
   let targetMember = null;
@@ -5197,7 +5613,6 @@ message.author.id !== message.guild.ownerId &&
     const normalizeName = name =>
       name.toLowerCase().trim();
 
-    // Try matching multi-word member names first.
     for (let i = args.length - 1; i >= 2; i--) {
       const memberName = args.slice(1, i).join(" ");
       const remainingRole = args.slice(i).join(" ");
@@ -5246,29 +5661,25 @@ message.author.id !== message.guild.ownerId &&
     }
   }
 
-  
-if (!targetMember || !roleInput) {
-  const p = prefix;
+  if (!targetMember || !roleInput) {
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Role management: role",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `Add or remove one or more roles from a member.\n\n` +
+        `Multiple roles must be separated by commas.\n\n` +
+        `**Usage**\n` +
+        `\`\`\`text\n` +
+        `${prefix}r <member> <roles>\n` +
+        `${prefix}r @member @pic, @vip\n` +
+        `\`\`\``
+      );
 
-  const embed = new EmbedBuilder()
-    .setColor(0x2B2D31)
-    .setAuthor({
-      name: "Moderation: role",
-      iconURL: client.user.displayAvatarURL()
-    })
-    .setDescription(
-      `Add or remove one or more roles from a member.\n\n` +
-      `Multiple roles must be separated by commas (${p}).\n\n` +
-      `**Usage**\n` +
-      `\`\`\`text\n` +
-      `${p}r <member> <roles>\n` +
-      `${p}r @member @pic, @vip\n` +
-      `\`\`\``
-    );
-
-  return message.reply({ embeds: [embed] });
-}
-
+    return message.reply({ embeds: [embed] });
+  }
 
   const role = findRole(roleInput);
 
@@ -5279,39 +5690,65 @@ if (!targetMember || !roleInput) {
   if (
     role.id === message.guild.id ||
     role.managed ||
-    (message.author.id !== ZOMB_OWNER_ID &&
-message.author.id !== message.guild.ownerId&&
-  role.position >= message.member.roles.highest.position) ||
+    (
+      message.author.id !== ZOMB_OWNER_ID &&
+      message.author.id !== message.guild.ownerId &&
+      role.position >= message.member.roles.highest.position
+    ) ||
     role.position >= botMember.roles.highest.position
   ) {
     return message.reply("You cannot manage that role.");
   }
 
   if (targetMember.roles.cache.has(role.id)) {
+    const guildVouchRoles =
+      antiNukeData.vouchRoles?.[message.guild.id] || {};
 
-  const guildVouchRoles =
-    antiNukeData.vouchRoles?.[message.guild.id] || {};
-
-  const wasVouched = Object.entries(guildVouchRoles).some(
-    ([voucherId, voucherTypes]) =>
-      ["staff", "admin"].some(type =>
-        voucherTypes?.[type]?.[targetMember.id] === role.id
-      )
-  );
-
-  if (wasVouched) {
-    return message.reply(
-      "you cannot take this role off of someone who has been vouched it"
+    const wasVouched = Object.entries(guildVouchRoles).some(
+      ([voucherId, voucherTypes]) =>
+        ["staff", "admin"].some(type =>
+          voucherTypes?.[type]?.[targetMember.id] === role.id
+        )
     );
+
+    if (wasVouched) {
+      return message.reply(
+        "You cannot remove a role given through the vouch system."
+      );
+    }
+
+    await targetMember.roles.remove(role);
+
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Role management: role",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `Successfully removed ${role} from ${targetMember}.\n\n` +
+        `**Moderator:** ${message.author}`
+      );
+
+    return message.reply({ embeds: [embed] });
   }
 
-  await targetMember.roles.remove(role);
-  return message.reply(`${role} has been removed from ${targetMember}.`);
+  await targetMember.roles.add(role);
+
+  const embed = new EmbedBuilder()
+    .setColor(0x2B2D31)
+    .setAuthor({
+      name: "Role management: role",
+      iconURL: client.user.displayAvatarURL()
+    })
+    .setDescription(
+      `Successfully added ${role} to ${targetMember}.\n\n` +
+      `**Moderator:** ${message.author}`
+    );
+
+  return message.reply({ embeds: [embed] });
 }
 
-  await targetMember.roles.add(role);
-  return message.reply(`${role} has been added to ${targetMember}.`);
-}
 
 // ==========================================
 // ZOMB INROLE COMMAND
@@ -5568,70 +6005,177 @@ if (command === "~tictactoe" || command === "~ttt") {
   // ==========================================
 
   if (
-    command === "~lock" ||
-    command === "~l" ||
-    command === "~unlock" ||
-    command === "~ul"
-  ) {
-    if (!hasCommandPermission(
-      PermissionsBitField.Flags.ManageChannels
-    )) {
-      return message.reply(
-        "You need Manage Channels permission to use this command."
-      );
-    }
+  command === "~lock" ||
+  command === "~l" ||
+  command === "~unlock" ||
+  command === "~ul"
+) {
+  if (!hasCommandPermission(
+    PermissionsBitField.Flags.ManageChannels
+  )) {
+    return message.reply(
+      "You need Manage Channels permission to use this command."
+    );
+  }
 
-    const botMember = await message.guild.members.fetchMe();
+  const botMember = await message.guild.members.fetchMe();
 
-    if (!botMember.permissions.has(
-      PermissionsBitField.Flags.ManageChannels
-    )) {
-      return message.reply(
-        "ZOMB needs Manage Channels permission to lock and unlock channels."
-      );
-    }
+  if (!botMember.permissions.has(
+    PermissionsBitField.Flags.ManageChannels
+  )) {
+    return message.reply(
+      "ZOMB needs Manage Channels permission to lock and unlock channels."
+    );
+  }
 
-    const channel = message.channel;
+  const channel = message.channel;
 
-    if (!channel.permissionOverwrites) {
-      return message.reply(
-        "This channel cannot be locked or unlocked."
-      );
-    }
+  if (!channel.permissionOverwrites) {
+    return message.reply(
+      "This channel cannot be locked or unlocked."
+    );
+  }
 
-    const everyoneRole = message.guild.roles.everyone;
-    const isLock = command === "~lock" || command === "~l";
+  const everyoneRole = message.guild.roles.everyone;
+  const isLock = command === "~lock" || command === "~l";
 
-    try {
-      if (isLock) {
-        await channel.permissionOverwrites.edit(everyoneRole, {
-          SendMessages: false,
-          SendMessagesInThreads: false
-        });
-
-        return message.reply(
-          `This channel has been locked. Members can no longer send messages.`
-        );
-      }
-
+  try {
+    if (isLock) {
       await channel.permissionOverwrites.edit(everyoneRole, {
-        SendMessages: null,
-        SendMessagesInThreads: null
+        SendMessages: false,
+        SendMessagesInThreads: false
       });
 
-      return message.reply(
-        "This channel has been unlocked."
+      const embed = new EmbedBuilder()
+        .setColor(0x2B2D31)
+        .setAuthor({
+          name: "Moderation: lock",
+          iconURL: client.user.displayAvatarURL()
+        })
+        .setDescription(
+          `Successfully locked ${channel}.\n\n` +
+          `Members can no longer send messages in this channel.`
+        );
+
+      return message.reply({ embeds: [embed] });
+    }
+
+    await channel.permissionOverwrites.edit(everyoneRole, {
+      SendMessages: null,
+      SendMessagesInThreads: null
+    });
+
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Moderation: unlock",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `Successfully unlocked ${channel}.\n\n` +
+        `Members can send messages in this channel again.`
       );
 
-    } catch (error) {
-      console.error("[ZOMB LOCK ERROR]", error);
+    return message.reply({ embeds: [embed] });
 
-      return message.reply(
-        "ZOMB could not change this channel's permissions."
+  } catch (error) {
+    console.error("[ZOMB LOCK ERROR]", error);
+
+    return message.reply(
+      "ZOMB could not change this channel's permissions."
+    );
+  }
+}
+if (command === "~slowmode") {
+  if (!message.guild) return;
+
+  if (!hasCommandPermission(
+    PermissionsBitField.Flags.ManageChannels
+  )) {
+    return message.reply(
+      "You need Manage Channels permission to use this command."
+    );
+  }
+
+  const botMember = await message.guild.members.fetchMe();
+
+  if (!botMember.permissions.has(
+    PermissionsBitField.Flags.ManageChannels
+  )) {
+    return message.reply(
+      "ZOMB needs Manage Channels permission."
+    );
+  }
+
+  const input = args[1]?.toLowerCase();
+
+  if (!input) {
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Moderation: slowmode",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `Set a message cooldown for this channel.\n\n` +
+        `**Usage**\n` +
+        `\`\`\`text\n` +
+        `${prefix}slowmode <duration>\n` +
+        `${prefix}slowmode off\n` +
+        `\`\`\`\n` +
+        `**Examples**\n` +
+        `\`${prefix}slowmode 5\`\n` +
+        `\`${prefix}slowmode 10m\`\n` +
+        `\`${prefix}slowmode off\`\n\n` +
+        `**Maximum:** 6 hours`
       );
+
+    return message.reply({ embeds: [embed] });
+  }
+
+  let seconds = 0;
+
+  if (input !== "off") {
+    const duration = parseDuration(input);
+
+    if (!duration || duration < 1000 || duration > 21600000) {
+      return message.reply(
+        "Invalid duration. Use seconds, minutes, or hours. Minimum: 1 second. Maximum: 6 hours."
+      );
+    }
+
+    seconds = Math.floor(duration / 1000);
+
+    if (seconds < 1 || seconds > 21600) {
+      return message.reply("Slowmode must be between 1 second and 6 hours.");
     }
   }
 
+  try {
+    await message.channel.setRateLimitPerUser(
+      seconds,
+      `Slowmode changed by ${message.author.tag}`
+    );
+
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Moderation: slowmode",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        input === "off"
+          ? `Slowmode has been disabled in ${message.channel}.`
+          : `Slowmode set to **${seconds} seconds** in ${message.channel}.`
+      );
+
+    return message.reply({ embeds: [embed] });
+
+  } catch (error) {
+    console.error("[ZOMB SLOWMODE ERROR]", error);
+    return message.reply("ZOMB could not change this channel's slowmode.");
+  }
+}
 // ==========================================
 // ZOMB MESSAGE CLEAR / PURGE COMMANDS
 // ==========================================
@@ -5639,12 +6183,15 @@ if (command === "~tictactoe" || command === "~ttt") {
 if (
   command === "~bc" ||
   command === "~c" ||
-  command === "~purge"
+  command === "~purge" ||
+  command === "~clear"
 ) {
   if (!hasCommandPermission(
-  PermissionsBitField.Flags.ManageMessages
-)) {
-    return message.reply("You need Manage Messages permission to use this command.");
+    PermissionsBitField.Flags.ManageMessages
+  )) {
+    return message.reply(
+      "You need Manage Messages permission to use this command."
+    );
   }
 
   const botMember = await message.guild.members.fetchMe();
@@ -5652,7 +6199,9 @@ if (
   if (!botMember.permissions.has(
     PermissionsBitField.Flags.ManageMessages
   )) {
-    return message.reply("ZOMB needs Manage Messages permission.");
+    return message.reply(
+      "ZOMB needs Manage Messages permission."
+    );
   }
 
   try {
@@ -5676,27 +6225,31 @@ if (
         lastMessageId = messages.last().id;
 
         const botMessages = messages.filter(
-  msg =>
-    (
-      msg.author.bot ||
-      msg.content.trim().startsWith("~")
-    ) &&
-    msg.id !== message.id
-);
+          msg =>
+            (
+              msg.author.bot ||
+              msg.content.trim().startsWith(prefix)
+            ) &&
+            msg.id !== message.id
+        );
 
         if (botMessages.size > 0) {
-          const deleted = await message.channel.bulkDelete(botMessages, true);
+          const deleted = await message.channel.bulkDelete(
+            botMessages,
+            true
+          );
+
           deletedCount += deleted.size;
         }
 
         if (messages.size < 100) break;
       }
 
-     await message.delete().catch(() => {});
+      await message.delete().catch(() => {});
 
-const confirmation = await message.channel.send(
-  `Successfully cleared **${deletedCount} bot messages**.`
-);
+      const confirmation = await message.channel.send(
+        `Successfully cleared **${deletedCount} bot messages**.`
+      );
 
       setTimeout(() => {
         confirmation.delete().catch(() => {});
@@ -5709,9 +6262,26 @@ const confirmation = await message.channel.send(
     const amount = Number(args[1]);
 
     if (!Number.isInteger(amount) || amount < 1 || amount > 100) {
-      return message.reply(
-        "Usage: `~c 10` or `~purge 10`\nYou can clear between 1 and 100 messages."
-      );
+      const embed = new EmbedBuilder()
+        .setColor(0x2B2D31)
+        .setAuthor({
+          name: "Moderation: purge",
+          iconURL: client.user.displayAvatarURL()
+        })
+        .setDescription(
+          `Delete messages from this channel.\n\n` +
+          `**Usage**\n` +
+          `\`\`\`text\n` +
+          `${prefix}c <amount>\n` +
+          `${prefix}purge <amount>\n` +
+          `${prefix}clear <amount>\n` +
+          `${prefix}bc\n` +
+          `\`\`\`\n` +
+          `**Amount:** 1–100 messages\n` +
+          `**Aliases:** bc, c, purge, clear`
+        );
+
+      return message.reply({ embeds: [embed] });
     }
 
     const deleted = await message.channel.bulkDelete(amount + 1, true);
@@ -5749,12 +6319,16 @@ const validModerationTarget =
 // BAN / HARDBAN / FOREVERBAN
 // ==========================================
 
+
 if (
   command === "~ban" ||
   command === "~hardban" ||
   command === "~foreverban" ||
-  command === "~hb"
+  command === "~hb" ||
+  command === "~softban"
 ) {
+  if (!message.guild) return;
+
   if (
     !hasCommandPermission(
       PermissionsBitField.Flags.BanMembers
@@ -5773,10 +6347,38 @@ if (
     return message.reply("ZOMB needs the Ban Members permission.");
   }
 
+  const isSoftBan = command === "~softban";
+
+  const hardBan =
+    command === "~hardban" ||
+    command === "~foreverban" ||
+    command === "~hb" ||
+    isSoftBan;
+
   if (!validModerationTarget) {
-    return message.reply(
-      `Usage: \`${command} @user\` or \`${command} USER_ID\``
-    );
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: isSoftBan
+          ? "Moderation: softban"
+          : "Moderation: ban",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `${isSoftBan
+          ? "Temporarily ban and unban a member to remove their recent messages."
+          : "Ban a member from this server."}\n\n` +
+        `**Usage**\n` +
+        `\`\`\`text\n` +
+        `${prefix}${isSoftBan ? "softban" : "ban"} <member>\n` +
+        `${prefix}${isSoftBan ? "softban" : "ban"} <user ID>\n` +
+        `\`\`\`` +
+        (isSoftBan
+          ? ""
+          : `\n**Aliases:** hardban, foreverban, hb`)
+      );
+
+    return message.reply({ embeds: [embed] });
   }
 
   if (moderationTargetId === message.guild.ownerId) {
@@ -5797,14 +6399,18 @@ if (
     targetMember.roles.highest.position >=
       message.member.roles.highest.position
   ) {
-    return message.reply("You cannot ban someone with an equal or higher role.");
+    return message.reply(
+      "You cannot ban someone with an equal or higher role."
+    );
   }
 
   if (
     targetMember &&
     !targetMember.bannable
   ) {
-    return message.reply("ZOMB cannot ban that member. Check role hierarchy.");
+    return message.reply(
+      "ZOMB cannot ban that member. Check role hierarchy."
+    );
   }
 
   const targetUser = await client.users
@@ -5812,13 +6418,10 @@ if (
     .catch(() => null);
 
   if (!targetUser) {
-    return message.reply("ZOMB could not find that Discord user.");
+    return message.reply(
+      "ZOMB could not find that Discord user."
+    );
   }
-
- const hardBan =
-  command === "~hardban" ||
-  command === "~foreverban" ||
-  command === "~hb";
 
   const reason =
     args.slice(2).join(" ") ||
@@ -5830,28 +6433,51 @@ if (
       deleteMessageSeconds: hardBan ? 604800 : 0
     });
 
-    return message.reply({
-      embeds: [
-        zombEmbed(
-          hardBan ? "HARDBAN SUCCESSFUL" : "BAN SUCCESSFUL",
-          `**Member:** ${targetUser.tag}\n` +
-          `**User ID:** ${moderationTargetId}\n` +
-          `**Moderator:** ${message.author}\n` +
-          `**Reason:** ${reason}\n` +
-          `**Message deletion:** ${hardBan ? "Up to 7 days" : "None"}`,
-          0xED4245
-        )
-      ]
-    });
+    if (isSoftBan) {
+      await message.guild.members.unban(
+        moderationTargetId,
+        `ZOMB softban completed: ${reason}`
+      );
+    }
+
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: isSoftBan
+          ? "Moderation: softban"
+          : hardBan
+            ? "Moderation: hardban"
+            : "Moderation: ban",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `Successfully ${isSoftBan ? "softbanned" : "banned"} **${targetUser.tag}**.\n\n` +
+        `**User ID:** ${moderationTargetId}\n` +
+        `**Moderator:** ${message.author}\n` +
+        `**Reason:** ${reason}` +
+        (isSoftBan
+          ? "\n**Status:** Unbanned and allowed to rejoin."
+          : "")
+      );
+
+    return message.reply({ embeds: [embed] });
+
   } catch (error) {
     console.error("[ZOMB BAN ERROR]", error);
-    return message.reply("ZOMB could not ban that user. Check its permissions.");
+
+    return message.reply(
+      isSoftBan
+        ? "ZOMB could not complete the softban. Check its permissions."
+        : "ZOMB could not ban that user. Check its permissions."
+    );
   }
 }
+
 
 // ==========================================
 // UNBAN
 // ==========================================
+
 if (command === "~unban") {
   if (!message.guild) return;
 
@@ -5864,17 +6490,31 @@ if (command === "~unban") {
   if (
     !isBotOwner &&
     !isServerOwner &&
-    hasCommandPermission(
+    !hasCommandPermission(
       PermissionsBitField.Flags.BanMembers
     )
   ) {
-    return message.reply("You need the Ban Members permission.");
+    return message.reply(
+      "You need the Ban Members permission."
+    );
   }
 
   const userId = args[1]?.replace(/[<@!>]/g, "");
 
   if (!/^\d{17,20}$/.test(userId || "")) {
-    return message.reply("Usage: `~unban USER_ID`");
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Moderation: unban",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `Remove a user's ban from this server.\n\n` +
+        `**Usage**\n` +
+        `\`\`\`text\n~unban <user ID>\n\`\`\``
+      );
+
+    return message.reply({ embeds: [embed] });
   }
 
   try {
@@ -5883,18 +6523,24 @@ if (command === "~unban") {
       `Unbanned by ${message.author.tag}`
     );
 
-    return message.reply({
-      embeds: [
-        zombEmbed(
-          "UNBAN SUCCESSFUL",
-          `**User ID:** ${userId}\n**Moderator:** ${message.author}`,
-          0x57F287
-        )
-      ]
-    });
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Moderation: unban",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `Successfully unbanned **${userId}**.\n\n` +
+        `**Moderator:** ${message.author}`
+      );
+
+    return message.reply({ embeds: [embed] });
   } catch (error) {
     console.error("[ZOMB UNBAN ERROR]", error);
-    return message.reply("Could not unban that user. Check the ID and ZOMB's permissions.");
+
+    return message.reply(
+      "Could not unban that user. Check the ID and ZOMB's permissions."
+    );
   }
 }
 
@@ -5912,9 +6558,26 @@ if (command === "~kick") {
     return message.reply("You need the Kick Members permission.");
   }
 
-  if (!validModerationTarget) {
-    return message.reply("Usage: `~kick @user` or `~kick USER_ID`");
-  }
+  
+if (!validModerationTarget) {
+  const embed = new EmbedBuilder()
+    .setColor(0x2B2D31)
+    .setAuthor({
+      name: "Moderation: kick",
+      iconURL: client.user.displayAvatarURL()
+    })
+    .setDescription(
+      `Remove a member from this server.\n\n` +
+      `**Usage**\n` +
+      `\`\`\`text\n` +
+      `${prefix}kick <member>\n` +
+      `${prefix}kick <user ID>\n` +
+      `\`\`\``
+    );
+
+  return message.reply({ embeds: [embed] });
+}
+
 
   const target = await message.guild.members
     .fetch(moderationTargetId)
@@ -5942,17 +6605,21 @@ if (command === "~kick") {
       `ZOMB kick by ${message.author.tag}: ${reason}`
     );
 
-    return message.reply({
-      embeds: [
-        zombEmbed(
-          "KICK SUCCESSFUL",
-          `**Member:** ${target.user.tag}\n` +
-          `**Moderator:** ${message.author}\n` +
-          `**Reason:** ${reason}`,
-          0xED4245
-        )
-      ]
-    });
+    
+const embed = new EmbedBuilder()
+  .setColor(0x2B2D31)
+  .setAuthor({
+    name: "Moderation: kick",
+    iconURL: client.user.displayAvatarURL()
+  })
+  .setDescription(
+    `Successfully kicked **${target.user.tag}**.\n\n` +
+    `**Moderator:** ${message.author}\n` +
+    `**Reason:** ${reason}`
+  );
+
+return message.reply({ embeds: [embed] });
+
   } catch (error) {
     console.error("[ZOMB KICK ERROR]", error);
     return message.reply("ZOMB could not kick that member.");
@@ -5973,10 +6640,27 @@ if (command === "~mute" || command === "~timeout") {
   }
 
   if (!validModerationTarget) {
-    return message.reply(
-      `Usage: \`${command} @user ${command === "~mute" ? "[10m]" : "10m"}\``
+  const embed = new EmbedBuilder()
+    .setColor(0x2B2D31)
+    .setAuthor({
+      name: "Moderation: timeout",
+      iconURL: client.user.displayAvatarURL()
+    })
+    .setDescription(
+      `Temporarily prevent a member from sending messages or speaking.\n\n` +
+      `**Usage**\n` +
+      `\`\`\`text\n` +
+      `${prefix}mute <member> [duration]\n` +
+      `${prefix}timeout <member> <duration>\n` +
+      `\`\`\`\n` +
+      `**Examples**\n` +
+      `\`${prefix}mute @user\`\n` +
+      `\`${prefix}timeout @user 30m\`\n\n` +
+      `**Maximum Duration:** 28 days`
     );
-  }
+
+  return message.reply({ embeds: [embed] });
+}
 
   const target = await message.guild.members
     .fetch(moderationTargetId)
@@ -6024,18 +6708,20 @@ if (command === "~mute" || command === "~timeout") {
       `ZOMB ${command}: ${reason}`
     );
 
-    return message.reply({
-      embeds: [
-        zombEmbed(
-          "TIMEOUT SUCCESSFUL",
-          `**Member:** ${target.user.tag}\n` +
-          `**Duration:** ${durationText}\n` +
-          `**Moderator:** ${message.author}\n` +
-          `**Reason:** ${reason}`,
-          0xED4245
-        )
-      ]
-    });
+    const embed = new EmbedBuilder()
+  .setColor(0x2B2D31)
+  .setAuthor({
+    name: "Moderation: timeout",
+    iconURL: client.user.displayAvatarURL()
+  })
+  .setDescription(
+    `Successfully timed out **${target.user.tag}**.\n\n` +
+    `**Duration:** ${durationText}\n` +
+    `**Moderator:** ${message.author}\n` +
+    `**Reason:** ${reason}`
+  );
+
+return message.reply({ embeds: [embed] });
   } catch (error) {
     console.error("[ZOMB TIMEOUT ERROR]", error);
     return message.reply("ZOMB could not timeout that member.");
@@ -6045,6 +6731,7 @@ if (command === "~mute" || command === "~timeout") {
 // ==========================================
 // UNMUTE
 // ==========================================
+
 
 if (command === "~unmute") {
   if (
@@ -6056,7 +6743,22 @@ if (command === "~unmute") {
   }
 
   if (!validModerationTarget) {
-    return message.reply("Usage: `~unmute @user`");
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Moderation: unmute",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `Remove a member's active timeout.\n\n` +
+        `**Usage**\n` +
+        `\`\`\`text\n` +
+        `${prefix}unmute <member>\n` +
+        `${prefix}unmute <user ID>\n` +
+        `\`\`\``
+      );
+
+    return message.reply({ embeds: [embed] });
   }
 
   const target = await message.guild.members
@@ -6065,6 +6767,21 @@ if (command === "~unmute") {
 
   if (!target) {
     return message.reply("That member is not in this server.");
+  }
+
+  if (target.id === message.author.id) {
+    return message.reply("You cannot unmute yourself.");
+  }
+
+  if (
+    target.id !== message.guild.ownerId &&
+    target.roles.highest.position >=
+      message.member.roles.highest.position &&
+    message.author.id !== message.guild.ownerId
+  ) {
+    return message.reply(
+      "You cannot unmute a member with an equal or higher role."
+    );
   }
 
   if (!target.moderatable) {
@@ -6077,15 +6794,18 @@ if (command === "~unmute") {
       `Timeout removed by ${message.author.tag}`
     );
 
-    return message.reply({
-      embeds: [
-        zombEmbed(
-          "TIMEOUT REMOVED",
-          `**Member:** ${target.user.tag}\n**Moderator:** ${message.author}`,
-          0x57F287
-        )
-      ]
-    });
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Moderation: unmute",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `Successfully removed the timeout from **${target.user.tag}**.\n\n` +
+        `**Moderator:** ${message.author}`
+      );
+
+    return message.reply({ embeds: [embed] });
   } catch (error) {
     console.error("[ZOMB UNMUTE ERROR]", error);
     return message.reply("ZOMB could not remove that timeout.");
@@ -6093,11 +6813,15 @@ if (command === "~unmute") {
 }
 
 
+
 // ==========================================
 // JAIL SETUP / JAIL / UNJAIL
 // ==========================================
 
+
 if (command === "~jail" || command === "~unjail") {
+  if (!message.guild) return;
+
   if (
     !hasCommandPermission(
       PermissionsBitField.Flags.ManageRoles
@@ -6122,7 +6846,10 @@ if (command === "~jail" || command === "~unjail") {
     );
   }
 
+  // ==========================================
   // JAIL SETUP
+  // ==========================================
+
   if (
     command === "~jail" &&
     args[1]?.toLowerCase() === "setup"
@@ -6130,31 +6857,41 @@ if (command === "~jail" || command === "~unjail") {
     const jailRole = message.mentions.roles.first();
 
     if (!jailRole) {
-      return message.reply("Usage: `~jail setup @JailRole`");
+      const embed = new EmbedBuilder()
+        .setColor(0x2B2D31)
+        .setAuthor({
+          name: "Moderation: jail setup",
+          iconURL: client.user.displayAvatarURL()
+        })
+        .setDescription(
+          `Configure the jail role and private jail channel.\n\n` +
+          `**Usage**\n` +
+          `\`\`\`text\n${prefix}jail setup @JailRole\n\`\`\``
+        );
+
+      return message.reply({ embeds: [embed] });
     }
 
-   
-if (
-  jailRole.managed ||
-  (
-    message.author.id !== ZOMB_OWNER_ID &&
-    message.author.id !== message.guild.ownerId &&
-    jailRole.position >= message.member.roles.highest.position
-  ) ||
-  jailRole.position >= botMember.roles.highest.position ||
-  !jailRole.editable
-) {
-  return message.reply(
-    "That jail role must be below ZOMB's highest role."
-  );
-}
-
+    if (
+      jailRole.managed ||
+      (
+        message.author.id !== ZOMB_OWNER_ID &&
+        message.author.id !== message.guild.ownerId &&
+        jailRole.position >= message.member.roles.highest.position
+      ) ||
+      jailRole.position >= botMember.roles.highest.position ||
+      !jailRole.editable
+    ) {
+      return message.reply(
+        "That jail role must be below ZOMB's highest role and your highest role."
+      );
+    }
 
     try {
-      // Find an existing jail channel or create one
       let jailChannel = null;
 
-      const savedChannelId = antiNukeData.jailChannels[guildId];
+      const savedChannelId =
+        antiNukeData.jailChannels[guildId];
 
       if (savedChannelId) {
         jailChannel = await message.guild.channels
@@ -6195,14 +6932,12 @@ if (
         });
       }
 
-      // Make sure the jail role can access the jail channel
       await jailChannel.permissionOverwrites.edit(jailRole.id, {
         ViewChannel: true,
         SendMessages: true,
         ReadMessageHistory: true
       });
 
-      // Give staff roles access to the jail channel
       for (const role of message.guild.roles.cache.values()) {
         if (
           role.id === message.guild.roles.everyone.id ||
@@ -6229,7 +6964,6 @@ if (
         }
       }
 
-      // Hide every other server channel from the jail role
       await message.guild.channels.fetch();
 
       for (const channel of message.guild.channels.cache.values()) {
@@ -6249,46 +6983,86 @@ if (
         );
       }
 
-      return message.reply({
-        embeds: [
-          zombEmbed(
-            "JAIL SYSTEM CONFIGURED",
-            `**Jail role:** ${jailRole}\n` +
-            `**Jail channel:** ${jailChannel}\n\n` +
-            "Jailed members can access the jail channel. Other channels are hidden from the jail role.",
-            0x57F287
-          )
-        ]
-      });
+      const embed = new EmbedBuilder()
+        .setColor(0x2B2D31)
+        .setAuthor({
+          name: "Moderation: jail setup",
+          iconURL: client.user.displayAvatarURL()
+        })
+        .setDescription(
+          `Successfully configured the jail system.\n\n` +
+          `**Jail Role:** ${jailRole}\n` +
+          `**Jail Channel:** ${jailChannel}\n` +
+          `**Moderator:** ${message.author}\n\n` +
+          `Jailed members can access the jail channel. Other channels are hidden from the jail role.`
+        );
+
+      return message.reply({ embeds: [embed] });
 
     } catch (error) {
       console.error("[ZOMB JAIL SETUP ERROR]", error);
+
       return message.reply(
         "ZOMB could not finish jail setup. Check that it has Manage Channels and Manage Roles."
       );
     }
   }
 
+  // ==========================================
   // JAIL / UNJAIL MEMBER
+  // ==========================================
+
   if (!validModerationTarget) {
-    return message.reply(
-      command === "~jail"
-        ? "Usage: `~jail @user`"
-        : "Usage: `~unjail @user`"
-    );
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: command === "~jail"
+          ? "Moderation: jail"
+          : "Moderation: unjail",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        command === "~jail"
+          ? `Place a member in jail.\n\n**Usage**\n\`\`\`text\n${prefix}jail @member\n\`\`\``
+          : `Release a member from jail.\n\n**Usage**\n\`\`\`text\n${prefix}unjail @member\n\`\`\``
+      );
+
+    return message.reply({ embeds: [embed] });
   }
 
   const target = await message.guild.members
     .fetch(moderationTargetId)
     .catch(() => null);
 
+  if (!target) {
+    return message.reply("I couldn't find that member.");
+  }
+
+  if (
+    target.id === message.guild.ownerId ||
+    target.id === message.author.id
+  ) {
+    return message.reply(
+      "You cannot jail or unjail yourself or the server owner."
+    );
+  }
+
+  if (
+    message.author.id !== message.guild.ownerId &&
+    target.roles.highest.position >=
+      message.member.roles.highest.position
+  ) {
+    return message.reply(
+      "You cannot manage a member with an equal or higher role."
+    );
+  }
 
   const jailRoleId = antiNukeData.jailRoles[guildId];
   const jailChannelId = antiNukeData.jailChannels[guildId];
 
   if (!jailRoleId || !jailChannelId) {
     return message.reply(
-      "Jail is not configured. Use `~jail setup @jailed` first."
+      `Jail is not configured. Use \`${prefix}jail setup @JailRole\` first.`
     );
   }
 
@@ -6308,7 +7082,7 @@ if (
 
   if (!jailChannel) {
     return message.reply(
-      "The jail channel is missing. Run `~jail setup @jailed` again."
+      `The jail channel is missing. Run \`${prefix}jail setup @JailRole\` again.`
     );
   }
 
@@ -6325,28 +7099,34 @@ if (
 
       await jailChannel.send({
         embeds: [
-          zombEmbed(
-            "MEMBER JAILED",
-            `**Member:** ${target}\n` +
-            `**Moderator:** ${message.author}\n\n` +
-            "This member has been placed in jail.",
-            0xED4245
-          )
+          new EmbedBuilder()
+            .setColor(0x2B2D31)
+            .setAuthor({
+              name: "Moderation: jail",
+              iconURL: client.user.displayAvatarURL()
+            })
+            .setDescription(
+              `**Member:** ${target}\n` +
+              `**Moderator:** ${message.author}\n\n` +
+              `This member has been placed in jail.`
+            )
         ]
       });
 
-      return message.reply({
-        embeds: [
-          zombEmbed(
-            "MEMBER JAILED",
-            `**Member:** ${target.user.tag}\n` +
-            `**Jail role:** ${jailRole}\n` +
-            `**Jail channel:** ${jailChannel}\n` +
-            `**Moderator:** ${message.author}`,
-            0xED4245
-          )
-        ]
-      });
+      const embed = new EmbedBuilder()
+        .setColor(0x2B2D31)
+        .setAuthor({
+          name: "Moderation: jail",
+          iconURL: client.user.displayAvatarURL()
+        })
+        .setDescription(
+          `Successfully jailed **${target.user.tag}**.\n\n` +
+          `**Jail Role:** ${jailRole}\n` +
+          `**Jail Channel:** ${jailChannel}\n` +
+          `**Moderator:** ${message.author}`
+        );
+
+      return message.reply({ embeds: [embed] });
     }
 
     if (!target.roles.cache.has(jailRole.id)) {
@@ -6360,33 +7140,41 @@ if (
 
     await jailChannel.send({
       embeds: [
-        zombEmbed(
-          "MEMBER RELEASED",
-          `**Member:** ${target}\n` +
-          `**Moderator:** ${message.author}`,
-          0x57F287
-        )
+        new EmbedBuilder()
+          .setColor(0x2B2D31)
+          .setAuthor({
+            name: "Moderation: unjail",
+            iconURL: client.user.displayAvatarURL()
+          })
+          .setDescription(
+            `**Member:** ${target}\n` +
+            `**Moderator:** ${message.author}`
+          )
       ]
     });
 
-    return message.reply({
-      embeds: [
-        zombEmbed(
-          "MEMBER RELEASED",
-          `**Member:** ${target.user.tag}\n` +
-          `**Moderator:** ${message.author}`,
-          0x57F287
-        )
-      ]
-    });
+    const embed = new EmbedBuilder()
+      .setColor(0x2B2D31)
+      .setAuthor({
+        name: "Moderation: unjail",
+        iconURL: client.user.displayAvatarURL()
+      })
+      .setDescription(
+        `Successfully released **${target.user.tag}** from jail.\n\n` +
+        `**Moderator:** ${message.author}`
+      );
+
+    return message.reply({ embeds: [embed] });
 
   } catch (error) {
     console.error("[ZOMB JAIL ERROR]", error);
+
     return message.reply(
       "ZOMB could not complete the jail action. Check its role hierarchy and channel permissions."
     );
   }
 }
+
 
   // ==========================================
   // ZOMB CHANNEL NUKE
