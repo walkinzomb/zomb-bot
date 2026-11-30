@@ -5300,6 +5300,182 @@ if (command === "~snipe" || command === "~s" || command === "~cs") {
 }
 
 // ==========================================
+// ZOMB SNIPER COMMANDS
+// ==========================================
+
+if (command === "~sniper") {
+  if (!message.guild) return;
+
+  const sub = args[1]?.toLowerCase();
+  const guildId = message.guild.id;
+
+  if (!vanityData.guilds[guildId]) {
+    vanityData.guilds[guildId] = {
+      codes: [],
+      enabled: false,
+      alertChannel: null
+    };
+  }
+
+  const data = vanityData.guilds[guildId];
+
+  // SETUP PRIVATE CATEGORY AND CHANNEL
+  if (sub === "setup") {
+    if (!message.member.permissions.has(
+      PermissionFlagsBits.ManageChannels
+    )) {
+      return message.reply("You need Manage Channels permission.");
+    }
+
+    const existing = message.guild.channels.cache.find(
+      channel => channel.name === "vanity-alerts"
+    );
+
+    if (existing) {
+      data.alertChannel = existing.id;
+      saveVanityData();
+
+      return message.reply("Vanity alert channel already exists.");
+    }
+
+    try {
+      const category = await message.guild.channels.create({
+        name: "ZOMB VANITY",
+        type: ChannelType.GuildCategory,
+        permissionOverwrites: [
+          {
+            id: message.guild.id,
+            deny: [PermissionFlagsBits.ViewChannel]
+          },
+          {
+            id: message.guild.ownerId,
+            allow: [
+              PermissionFlagsBits.ViewChannel,
+              PermissionFlagsBits.SendMessages,
+              PermissionFlagsBits.ReadMessageHistory
+            ]
+          },
+          {
+            id: client.user.id,
+            allow: [
+              PermissionFlagsBits.ViewChannel,
+              PermissionFlagsBits.SendMessages,
+              PermissionFlagsBits.ReadMessageHistory,
+              PermissionFlagsBits.ManageChannels
+            ]
+          }
+        ]
+      });
+
+      const channel = await message.guild.channels.create({
+        name: "vanity-alerts",
+        type: ChannelType.GuildText,
+        parent: category.id
+      });
+
+      data.alertChannel = channel.id;
+      saveVanityData();
+
+      return message.reply(
+        `Private vanity alert channel created: ${channel}`
+      );
+
+    } catch (error) {
+      console.error("[ZOMB SNIPER SETUP ERROR]", error);
+      return message.reply("Could not create the private vanity channels.");
+    }
+  }
+
+  // ADD CODE
+  if (sub === "add") {
+    const code = args[2]?.toLowerCase();
+
+    if (!code || !/^[a-z0-9-]{2,32}$/.test(code)) {
+      return message.reply("Usage: `~sniper add CODE`");
+    }
+
+    if (data.codes.includes(code)) {
+      return message.reply("That code is already being monitored.");
+    }
+
+    data.codes.push(code);
+    saveVanityData();
+
+    return message.reply(`Added \`${code}\` to the monitoring list.`);
+  }
+
+  // REMOVE CODE
+  if (sub === "remove") {
+    const code = args[2]?.toLowerCase();
+
+    if (!code || !data.codes.includes(code)) {
+      return message.reply("That code is not in the monitoring list.");
+    }
+
+    data.codes = data.codes.filter(item => item !== code);
+    saveVanityData();
+
+    return message.reply(`Removed \`${code}\` from monitoring.`);
+  }
+
+  // LIST CODES
+  if (sub === "list") {
+    return message.reply({
+      embeds: [
+        zombEmbed(
+          "MONITORED VANITY CODES",
+          data.codes.length
+            ? data.codes.map(code => `\`${code}\``).join("\n")
+            : "No vanity codes added yet."
+        )
+      ]
+    });
+  }
+
+  // ENABLE
+  if (sub === "on") {
+    if (!data.alertChannel) {
+      return message.reply("Run `~sniper setup` first.");
+    }
+
+    if (!data.codes.length) {
+      return message.reply("Add codes first using `~sniper add CODE`.");
+    }
+
+    data.enabled = true;
+    saveVanityData();
+
+    return message.reply("Vanity availability monitoring enabled.");
+  }
+
+  // DISABLE
+  if (sub === "off") {
+    data.enabled = false;
+    saveVanityData();
+
+    return message.reply("Vanity monitoring disabled.");
+  }
+
+  // STATUS
+  if (sub === "status") {
+    return message.reply({
+      embeds: [
+        zombEmbed(
+          "SNIPER STATUS",
+          `**Monitoring:** ${data.enabled ? "Enabled" : "Disabled"}\n` +
+          `**Codes:** ${data.codes.length}\n` +
+          `**Alert Channel:** ${data.alertChannel ? `<#${data.alertChannel}>` : "Not configured"}`
+        )
+      ]
+    });
+  }
+
+  return message.reply(
+    "Commands: `~sniper setup`, `~sniper add CODE`, `~sniper remove CODE`, `~sniper list`, `~sniper on`, `~sniper off`, `~sniper status`"
+  );
+}
+
+// ==========================================
 // ZOMB HELP
 // ==========================================
 
@@ -8433,6 +8609,19 @@ async function start() {
   if (!process.env.DISCORD_TOKEN) {
     throw new Error("DISCORD_TOKEN environment variable is missing.");
   }
+
+  // Validate vanity monitoring data
+  for (const [guildId, data] of Object.entries(vanityData.guilds)) {
+    if (!Array.isArray(data.codes)) {
+      data.codes = [];
+    }
+
+    if (typeof data.enabled !== "boolean") {
+      data.enabled = false;
+    }
+  }
+
+  saveVanityData();
 
   await registerCommands();
   await client.login(process.env.DISCORD_TOKEN);
