@@ -498,17 +498,36 @@ const client = new Client({
   ]
 });
 
+
 // ==========================================
-// PROFESSIONAL EMBEDS
+// ZOMB GLOBAL EMBED SYSTEM
 // ==========================================
 
-function zombEmbed(title, description, color = 0x2B2D31) {
-  return new EmbedBuilder()
+function zombEmbed(title, description, color = 0x00CFFF) {
+  const botUser = client.user;
+
+  const embed = new EmbedBuilder()
     .setColor(color)
-    .setTitle(title)
+    .setAuthor({
+      name: "ZOMB",
+      iconURL: botUser?.displayAvatarURL({ size: 128 }) || undefined
+    })
     .setDescription(String(description).slice(0, 4000))
-    .setFooter({ text: "ZOMB" })
+    .setFooter({
+      text: "ZOMB SECURITY",
+      iconURL: botUser?.displayAvatarURL({ size: 64 }) || undefined
+    })
     .setTimestamp();
+
+  if (title) {
+    embed.setTitle(title);
+  }
+
+  if (botUser) {
+    embed.setThumbnail(botUser.displayAvatarURL({ size: 256 }));
+  }
+
+  return embed;
 }
 
 function zombPayload(payload, title = "SYSTEM MESSAGE") {
@@ -537,6 +556,7 @@ function zombPayload(payload, title = "SYSTEM MESSAGE") {
 
   return payload;
 }
+
 
 // ==========================================
 // SLASH COMMANDS
