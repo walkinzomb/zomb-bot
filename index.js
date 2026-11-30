@@ -2819,7 +2819,13 @@ if (command === "~prefix") {
     return message.reply("You need Administrator permission to change the prefix.");
   }
 
-  const newPrefix = args[1];
+  if (args[1]?.toLowerCase() !== "set" || !args[2]) {
+  return message.reply(
+    `Usage: \`${prefix}prefix set <new prefix>\`\nCurrent prefix: \`${prefix}\``
+  );
+}
+
+const newPrefix = args[2];
 
   if (!newPrefix) {
     return message.reply(
