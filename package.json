@@ -7,9 +7,9 @@
   "scripts": {
     "start": "node index.js"
   },
-  "dependencies": {
-    "discord.js": "^14.27.0",
-    "@napi-rs/canvas": "^1.2.1"
-  }
+"dependencies": {
+  "discord.js": "^14.27.0",
+  "@napi-rs/canvas": "^1.2.1",
+  "@fontsource/roboto": "^5.2.6"
 }
 
