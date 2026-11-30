@@ -2430,7 +2430,37 @@ if (command === "~st") {
   topMembers.forEach(([userId, data], index) => {
   const member =
     message.guild.members.cache.get(userId);
+// ==========================================
+// SERVER ACTIVITY CHARTS
+// ==========================================
 
+const serverDaily = {};
+
+members.forEach(([, data]) => {
+  Object.entries(data.daily || {}).forEach(([day, stats]) => {
+    if (!serverDaily[day]) {
+      serverDaily[day] = {
+        messages: 0,
+        voiceSeconds: 0
+      };
+    }
+
+    serverDaily[day].messages += stats.messages || 0;
+    serverDaily[day].voiceSeconds += stats.voiceSeconds || 0;
+  });
+});
+
+drawZombActivityChart(
+  ctx, 40, 560, 440, 220,
+  serverDaily,
+  "messages"
+);
+
+drawZombActivityChart(
+  ctx, 510, 560, 450, 220,
+  serverDaily,
+  "voiceSeconds"
+);
   const username =
     member?.user.username || "Unknown Member";
 
@@ -2443,14 +2473,14 @@ if (command === "~st") {
 
   ctx.fillStyle = "#00D9FF";
   ctx.font = "bold 18px sans-serif";
-  ctx.fillText("ZOMB NETWORK // SERVER TRACKING", 40, 550);
+  ctx.fillText("ZOMB NETWORK // SERVER TRACKING", 40, 810);
 
   ctx.fillStyle = "#667784";
   ctx.font = "13px sans-serif";
   ctx.fillText(
     `GENERATED ${new Date().toLocaleString()}`,
     40,
-    575
+    835
   );
 
   const attachment = new AttachmentBuilder(
