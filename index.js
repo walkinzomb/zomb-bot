@@ -3119,11 +3119,11 @@ if (command === "~clearwarnings") {
 // ==========================================
 
 if (command === "~vcsetup") {
-  if (
-    !message.member.permissions.has(
-      PermissionsBitField.Flags.ManageChannels
-    )
-  ) {
+  if (!message.guild) return;
+
+  if (!message.member.permissions.has(
+    PermissionsBitField.Flags.ManageChannels
+  )) {
     return message.reply(
       "You need Manage Channels to use this command."
     );
@@ -3131,41 +3131,50 @@ if (command === "~vcsetup") {
 
   const guild = message.guild;
 
-  // Prevent duplicate setups
   if (voiceRoomData[guild.id]?.categoryId) {
     return message.reply(
       "The ZOMB voice system is already configured."
     );
   }
 
-  const category = await guild.channels.create({
-    name: "ZOMB VOICE",
-    type: 4
-  });
+  try {
+    const category = await guild.channels.create({
+      name: "ZOMB VOICE",
+      type: ChannelType.GuildCategory
+    });
 
-  const joinChannel = await guild.channels.create({
-    name: "Join to Create",
-    type: 2,
-    parent: category.id
-  });
+    const joinChannel = await guild.channels.create({
+      name: "Join to Create",
+      type: ChannelType.GuildVoice,
+      parent: category.id
+    });
 
-  voiceRoomData[guild.id] = {
-    categoryId: category.id,
-    joinChannelId: joinChannel.id,
-    rooms: {}
-  };
+    voiceRoomData[guild.id] = {
+      categoryId: category.id,
+      joinChannelId: joinChannel.id,
+      rooms: {}
+    };
 
-  saveVoiceRoomData();
+    saveVoiceRoomData();
 
-  return message.reply({
-    embeds: [
-      zombEmbed(
-        "VOICE SYSTEM",
-        `Voice system successfully configured.\n\n**Category:** ${category}\n**Join to Create:** ${joinChannel}`
-      )
-    ]
-  });
+    return message.reply({
+      embeds: [
+        zombEmbed(
+          "VOICE SYSTEM",
+          `Voice system successfully configured.\n\n**Category:** ${category}\n**Join to Create:** ${joinChannel}`
+        )
+      ]
+    });
+
+  } catch (error) {
+    console.error("[ZOMB VCSETUP ERROR]", error);
+
+    return message.reply(
+      "Voice setup failed. Check that ZOMB has Manage Channels permission."
+    );
+  }
 }
+
 
 // ==========================================
 // ZOMB MEMBER + SERVER STATS COMMANDS
