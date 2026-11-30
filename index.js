@@ -352,6 +352,46 @@ function saveWarnings() {
 
 warningsData = loadWarnings();
 // ==========================================
+// ZOMB PREFIX STORAGE
+// ==========================================
+
+const PREFIX_FILE = path.join("/data", "prefixes.json");
+
+let prefixData = {};
+
+try {
+  if (fs.existsSync(PREFIX_FILE)) {
+    prefixData = JSON.parse(
+      fs.readFileSync(PREFIX_FILE, "utf8")
+    );
+  }
+} catch (error) {
+  console.error("[ZOMB PREFIX LOAD ERROR]", error);
+  prefixData = {};
+}
+
+function savePrefixes() {
+  try {
+    fs.mkdirSync(path.dirname(PREFIX_FILE), {
+      recursive: true
+    });
+
+    fs.writeFileSync(
+      PREFIX_FILE,
+      JSON.stringify(prefixData, null, 2)
+    );
+
+    return true;
+  } catch (error) {
+    console.error("[ZOMB PREFIX SAVE ERROR]", error);
+    return false;
+  }
+}
+
+function getPrefix(guildId) {
+  return prefixData[guildId] || "~";
+}
+// ==========================================
 // ZOMB ALIAS STORAGE
 // ==========================================
 
@@ -2756,8 +2796,54 @@ client.on("messageCreate", async message => {
 recordMessageStat(message);
 
   
+const prefix = getPrefix(message.guild.id);
+
 let args = message.content.trim().split(/\s+/);
-let command = args[0].toLowerCase();
+
+if (!args[0].startsWith(prefix)) return;
+
+let command = "~" + args[0].slice(prefix.length).toLowerCase();
+// ==========================================
+// ZOMB PREFIX COMMAND
+// ==========================================
+
+if (command === "~prefix") {
+  if (!message.guild) return;
+
+  if (
+    !message.member.permissions.has(
+      PermissionFlagsBits.Administrator
+    )
+  ) {
+    return message.reply("You need Administrator permission to change the prefix.");
+  }
+
+  const newPrefix = args[1];
+
+  if (!newPrefix) {
+    return message.reply(
+      `Current server prefix: \`${prefix}\``
+    );
+  }
+
+  if (newPrefix.length > 5 || /\s/.test(newPrefix)) {
+    return message.reply(
+      "Prefix must be 1–5 characters with no spaces."
+    );
+  }
+
+  prefixData[message.guild.id] = newPrefix;
+
+  if (!savePrefixes()) {
+    delete prefixData[message.guild.id];
+
+    return message.reply("Could not save the new prefix.");
+  }
+
+  return message.reply(
+    `Server prefix changed to \`${newPrefix}\``
+  );
+}
 // ==========================================
 // ZOMB WARN COMMAND
 // ==========================================
@@ -5159,122 +5245,127 @@ if (command === "~snipe" || command === "~s" || command === "~cs") {
     console.log("[ZOMB COMMAND]", message.content);
   console.log("ZOMB DETECTED TIC TAC TOE COMMAND");
 }
+
 // ==========================================
 // ZOMB HELP
 // ==========================================
 
-
 if (command === "~help") {
+  const p = prefix;
+
   return message.reply({
     embeds: [
       zombEmbed(
         "COMMAND CENTER",
+        "**GENERAL**\n" +
+        `\`${p}prefix\` — View current prefix\n` +
+        `\`${p}prefix set !\` — Change server prefix\n` +
+        `\`${p}help\` — View all commands\n\n` +
+
         "**MODERATION**\n" +
-        "`~ban @user/ID` — Permanently ban a member\n" +
-        "`~unban USER_ID` — Unban a user\n" +
-        "`~hardban @user/ID` — Ban and delete up to 7 days of messages\n" +
-        "`~foreverban @user/ID` — Permanent hard ban\n" +
-        "`~kick @user` — Kick a member\n" +
-        "`~mute @user [duration]` — Timeout a member\n" +
-        "`~timeout @user duration` — Set a timeout\n" +
-        "`~warn @user [reason]` — Warn a member\n" +
-"`~warnings @user` — View warning history\n" +
-"`~clearwarnings @user` — Clear a member's warnings\n" +
-        "`~unmute @user` — Remove a timeout\n" +
-        "`~bc amount` — Clear messages\n" +
-        "`~c amount` — Clear messages shortcut\n" +
-        "`~purge amount` — Purge messages\n" +
-        "`~lock` / `~l` — Lock the current channel\n" +
-        "`~unlock` / `~ul` — Unlock the current channel\n" +
-        "`~jail setup @role` — Configure the jail role\n" +
-        "`~jail @user` — Jail a member\n" +
-        "`~unjail @user` — Release a member\n\n" +
+        `\`${p}ban @user/ID\` — Permanently ban a member\n` +
+        `\`${p}unban USER_ID\` — Unban a user\n` +
+        `\`${p}hardban @user/ID\` — Ban and delete up to 7 days of messages\n` +
+        `\`${p}foreverban @user/ID\` — Permanent hard ban\n` +
+        `\`${p}kick @user\` — Kick a member\n` +
+        `\`${p}mute @user [duration]\` — Timeout a member\n` +
+        `\`${p}timeout @user duration\` — Set a timeout\n` +
+        `\`${p}warn @user [reason]\` — Warn a member\n` +
+        `\`${p}warnings @user\` — View warning history\n` +
+        `\`${p}clearwarnings @user\` — Clear warnings\n` +
+        `\`${p}unmute @user\` — Remove a timeout\n` +
+        `\`${p}bc amount\` — Clear messages\n` +
+        `\`${p}c amount\` — Clear messages shortcut\n` +
+        `\`${p}purge amount\` — Purge messages\n` +
+        `\`${p}lock\` / \`${p}l\` — Lock channel\n` +
+        `\`${p}unlock\` / \`${p}ul\` — Unlock channel\n` +
+        `\`${p}jail setup @role\` — Configure jail role\n` +
+        `\`${p}jail @user\` — Jail a member\n` +
+        `\`${p}unjail @user\` — Release a member\n\n` +
 
         "**ROLE MANAGEMENT**\n" +
-        "`~r @user role` — Give or remove a role\n" +
-        "`~role @user role` — Role command alias\n" +
-        "`~r create RoleName` — Create a role\n" +
-        "`~r color @role color` — Change role color\n" +
-        "`~r icon @role :emoji:` — Set role icon\n" +
-        "`~r delete @role` — Delete a role\n" +
-        "`~ir role` — View role information\n" +
-        "`~roleinfo role` — View role information\n" +
-        "`~roles` — View all server roles and member counts\n" +
-        "`~inrole role` — View members in a role\n\n" +
+        `\`${p}r @user role\` — Give or remove a role\n` +
+        `\`${p}role @user role\` — Role alias\n` +
+        `\`${p}r create RoleName\` — Create a role\n` +
+        `\`${p}r color @role color\` — Change role color\n` +
+        `\`${p}r icon @role :emoji:\` — Set role icon\n` +
+        `\`${p}r delete @role\` — Delete a role\n` +
+        `\`${p}ir role\` — View role information\n` +
+        `\`${p}roleinfo role\` — View role information\n` +
+        `\`${p}roles\` — View server roles\n` +
+        `\`${p}inrole role\` — View members in a role\n\n` +
 
         "**FUN**\n" +
-        "`~tictactoe @user` — Challenge someone to Tic-Tac-Toe\n" +
-        "`~ttt @user` — Tic-Tac-Toe shortcut\n" +
-        "`~snipe [number]` — View recently deleted messages\n" +
-        "`~s [number]` — Snipe shortcut\n" +
-        "`~snipe clear` — Clear this channel's snipes\n" +
-        "`~cs` — Clear snipe shortcut\n" +
-        "`~snipe clear all` — Clear all server snipes (Admin)\n\n" +
+        `\`${p}tictactoe @user\` — Challenge someone\n` +
+        `\`${p}ttt @user\` — Tic-Tac-Toe shortcut\n` +
+        `\`${p}snipe [number]\` — View deleted messages\n` +
+        `\`${p}s [number]\` — Snipe shortcut\n` +
+        `\`${p}snipe clear\` — Clear channel snipes\n` +
+        `\`${p}cs\` — Clear snipe shortcut\n` +
+        `\`${p}snipe clear all\` — Clear all server snipes\n\n` +
 
         "**VOUCH SYSTEM**\n" +
-        "`~vouch @member` — Start a Staff or Admin vouch\n" +
-        "`~vouchlist` — View vouch usage and server totals\n" +
-        "`~stripstaff @user` — Strip staff permissions and restore the vouch slot\n" +
-        "`~rolerestore @user/ID` — Restore previously stripped roles\n" +
-        "`~vouchreset @user` — Reset a member's vouch records\n" +
-        "`~vouchreset all` — Reset all vouch records (owner only)\n\n" +
+        `\`${p}vouch @member\` — Start a Staff or Admin vouch\n` +
+        `\`${p}vouchlist\` — View vouch usage and totals\n` +
+        `\`${p}stripstaff @user\` — Strip staff permissions\n` +
+        `\`${p}rolerestore @user/ID\` — Restore stripped roles\n` +
+        `\`${p}vouchreset @user\` — Reset vouch records\n` +
+        `\`${p}vouchreset all\` — Reset all vouch records\n\n` +
 
         "**SECURITY**\n" +
-        "`~an` — Anti-Nuke help\n" +
-        "`~an status` — View security status\n" +
-        "`~an trust @user` — Trust a member\n" +
-        "`~an untrust @user` — Remove trust\n" +
-        "`~an trustlist` — View trusted members\n" +
-        "`~an enable/disable` — Configure detection\n" +
-        "`~an antibot enable/disable` — Configure Anti-Bot\n" +
-        "`~an punishment enable/disable` — Configure punishment\n" +
-        "`~an setlog #channel` — Set security logging channel\n\n" +
+        `\`${p}an\` — Anti-Nuke help\n` +
+        `\`${p}an status\` — View security status\n` +
+        `\`${p}an trust @user\` — Trust a member\n` +
+        `\`${p}an untrust @user\` — Remove trust\n` +
+        `\`${p}an trustlist\` — View trusted members\n` +
+        `\`${p}an enable/disable\` — Configure detection\n` +
+        `\`${p}an antibot enable/disable\` — Configure Anti-Bot\n` +
+        `\`${p}an punishment enable/disable\` — Configure punishment\n` +
+        `\`${p}an setlog #channel\` — Set security logs\n\n` +
 
-        "**MEMBER WHITELIST**\n" +
-        "`~an whitelist add @user` — Whitelist a member\n" +
-        "`~an whitelist remove @user` — Remove a member from whitelist\n" +
-        "`~an whitelist list` — View whitelisted members\n\n" +
-
-        "**SERVER WHITELIST**\n" +
-        "`~an whitelist server SERVER_ID` — Authorize a server\n" +
-        "`~an whitelist server remove SERVER_ID` — Remove server authorization\n" +
-        "`~an whitelist server list` — View authorized servers\n\n" +
+        "**WHITELIST**\n" +
+        `\`${p}an whitelist add @user\` — Whitelist a member\n` +
+        `\`${p}an whitelist remove @user\` — Remove whitelist\n` +
+        `\`${p}an whitelist list\` — View whitelisted members\n` +
+        `\`${p}an whitelist server SERVER_ID\` — Authorize a server\n` +
+        `\`${p}an whitelist server remove SERVER_ID\` — Remove authorization\n` +
+        `\`${p}an whitelist server list\` — View authorized servers\n\n` +
 
         "**AUTORESPONDER**\n" +
-        "`~autoresponder add trigger, response __strict` — Add strict autoresponder\n" +
-        "`~autoresponder add trigger, response __non-strict` — Add non-strict autoresponder\n" +
-        "`~autoresponder remove trigger` — Remove an autoresponder\n" +
-        "`~autoresponder list` — View all autoresponders\n" +
-        "`~autoresponder view trigger` — View an autoresponder\n" +
-        "`~autoresponder reset` — Remove all autoresponders\n\n" +
+        `\`${p}autoresponder add trigger, response __strict\` — Add strict response\n` +
+        `\`${p}autoresponder add trigger, response __non-strict\` — Add non-strict response\n` +
+        `\`${p}autoresponder remove trigger\` — Remove response\n` +
+        `\`${p}autoresponder list\` — View responses\n` +
+        `\`${p}autoresponder view trigger\` — View a response\n` +
+        `\`${p}autoresponder reset\` — Remove all responses\n\n` +
 
         "**ALIASES**\n" +
-        "`~alias add name command` — Create a command shortcut\n" +
-        "`~alias remove name` — Remove an alias\n" +
-        "`~alias list` — View your aliases\n\n" +
+        `\`${p}alias add name command\` — Create shortcut\n` +
+        `\`${p}alias remove name\` — Remove shortcut\n` +
+        `\`${p}alias list\` — View aliases\n\n` +
 
         "**AFK**\n" +
-        "`~afk [reason]` — Set your AFK status\n" +
-        "`~a [reason]` — AFK shortcut\n\n" +
+        `\`${p}afk [reason]\` — Set AFK status\n` +
+        `\`${p}a [reason]\` — AFK shortcut\n\n` +
 
-        "**SERVER & MEMBER STATISTICS**\n" +
-        "`~serverinfo` — View server information\n" +
-        "`~history` — View member history\n" +
-        "`~stats` — View your member statistics\n" +
-        "`~su` — Member statistics shortcut\n" +
-        "`~st` — View server statistics\n\n" +
+        "**STATISTICS**\n" +
+        `\`${p}serverinfo\` — View server information\n` +
+        `\`${p}history\` — View member history\n` +
+        `\`${p}stats\` — View member statistics\n` +
+        `\`${p}su\` — Member statistics shortcut\n` +
+        `\`${p}st\` — View server statistics\n\n` +
 
         "**LOGGING**\n" +
-        "`~logs setup` — Set up server logging\n\n" +
+        `\`${p}logs setup\` — Set up server logging\n\n` +
 
-        "**GENERAL**\n" +
-        "`/ping` — Check bot response\n" +
-        "`~help` — View all commands",
+        "**SLASH COMMANDS**\n" +
+        "`/ping` — Check bot response",
         0x5865F2
       )
     ]
   });
 }
+
 
 
 // ==========================================
