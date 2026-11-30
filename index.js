@@ -5473,20 +5473,22 @@ if (command === "~help") {
   const menu = new StringSelectMenuBuilder()
     .setCustomId("zomb_help_menu")
     .setPlaceholder("Select a command category")
-    .addOptions(
-      { label: "General", value: "general", description: "General bot commands" },
-      { label: "Moderation", value: "moderation", description: "Moderation commands" },
-      { label: "Role Management", value: "roles", description: "Manage server roles" },
-      { label: "Fun", value: "fun", description: "Games and entertainment" },
-      { label: "Vouch System", value: "vouch", description: "Staff and admin vouches" },
-      { label: "Security", value: "security", description: "Anti-Nuke commands" },
-      { label: "Whitelist", value: "whitelist", description: "Manage authorized members and servers" },
-      { label: "Autoresponder", value: "autoresponder", description: "Manage automatic responses" },
-      { label: "Aliases", value: "aliases", description: "Manage command shortcuts" },
-      { label: "AFK", value: "afk", description: "AFK commands" },
-      { label: "Statistics", value: "statistics", description: "Server and member statistics" },
-      { label: "Logging", value: "logging", description: "Server logging commands" }
-    );
+   
+.addOptions(
+  { label: "General (3)", value: "general", description: "General bot commands" },
+  { label: "Moderation (19)", value: "moderation", description: "Moderation commands" },
+  { label: "Role Management (10)", value: "roles", description: "Manage server roles" },
+  { label: "Fun (7)", value: "fun", description: "Games and entertainment" },
+  { label: "Vouch System (6)", value: "vouch", description: "Staff and admin vouches" },
+  { label: "Security (9)", value: "security", description: "Anti-Nuke commands" },
+  { label: "Whitelist (6)", value: "whitelist", description: "Authorized members and servers" },
+  { label: "Autoresponder (6)", value: "autoresponder", description: "Automatic responses" },
+  { label: "Aliases (3)", value: "aliases", description: "Command shortcuts" },
+  { label: "AFK (2)", value: "afk", description: "AFK commands" },
+  { label: "Statistics (5)", value: "statistics", description: "Server statistics" },
+  { label: "Logging (1)", value: "logging", description: "Logging commands" }
+);
+
 
   const helpEmbed = zombEmbed(
     "COMMAND CENTER",
