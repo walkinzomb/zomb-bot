@@ -2524,6 +2524,44 @@ if (
   ) {
     const [, action, channelId] = interaction.customId.split("|");
 
+      // CLAIM OWNERSHIP
+    if (action === "claim") {
+      const guild = interaction.guild;
+      const guildData = voiceRoomData[guild.id];
+      const roomData = guildData?.rooms?.[channelId];
+      const channel = await guild.channels.fetch(channelId).catch(() => null);
+
+      if (
+        !roomData ||
+        !channel ||
+        !channel.members.has(interaction.user.id)
+      ) {
+        return interaction.reply({
+          content: "You must be inside an active voice room to claim it.",
+          ephemeral: true
+        });
+      }
+
+      const currentOwner = await guild.members
+        .fetch(roomData.ownerId)
+        .catch(() => null);
+
+      if (currentOwner?.voice.channelId === channel.id) {
+        return interaction.reply({
+          content: "This voice room already has an active owner.",
+          ephemeral: true
+        });
+      }
+
+      roomData.ownerId = interaction.user.id;
+      saveVoiceRoomData();
+
+      return interaction.reply({
+        content: "You are now the owner of this voice room.",
+        ephemeral: true
+      });
+    }
+
     const data = await getVoiceControlRoom(interaction, channelId);
 
     if (!data) {
@@ -2535,7 +2573,37 @@ if (
 
     const { guild, channel, roomData } = data;
 
-    // RENAME MODAL
+    // SETTINGS MODAL
+    if (action === "settings") {
+      const modal = new ModalBuilder()
+        .setCustomId(`zomb_vc_modal|settings|${channelId}`)
+        .setTitle("Voice Room Settings");
+
+      const nameInput = new TextInputBuilder()
+        .setCustomId("voice_name")
+        .setLabel("New room name")
+        .setPlaceholder("Enter a new room name")
+        .setStyle(TextInputStyle.Short)
+        .setRequired(true)
+        .setMaxLength(100);
+
+      const limitInput = new TextInputBuilder()
+        .setCustomId("voice_limit")
+        .setLabel("Member limit (0–99, 0 = unlimited)")
+        .setPlaceholder("Enter a number from 0 to 99")
+        .setStyle(TextInputStyle.Short)
+        .setRequired(true)
+        .setMaxLength(2);
+
+      modal.addComponents(
+        new ActionRowBuilder().addComponents(nameInput),
+        new ActionRowBuilder().addComponents(limitInput)
+      );
+
+      return interaction.showModal(modal);
+    }
+
+    // LEGACY RENAME / LIMIT MODALS
     if (action === "rename" || action === "limit") {
       const modal = new ModalBuilder()
         .setCustomId(`zomb_vc_modal|${action}|${channelId}`)
@@ -2550,11 +2618,6 @@ if (
           action === "rename"
             ? "New room name"
             : "Maximum members (0–99, 0 = unlimited)"
-        )
-        .setPlaceholder(
-          action === "rename"
-            ? "Enter a new room name"
-            : "Enter a number from 0 to 99"
         );
 
       modal.addComponents(
@@ -2601,7 +2664,10 @@ if (
     }
 
     // KICK / TRANSFER MEMBER SELECTOR
-    if (action === "kick" || action === "transfer") {
+    if (
+  action === "kick" ||
+  action === "transfer"
+) {
       const options = [...channel.members.values()]
         .filter(member =>
           !member.user.bot &&
@@ -2644,7 +2710,7 @@ if (
     }
   }
 
-  // RENAME / LIMIT MODAL SUBMISSIONS
+    // VOICE ROOM SETTINGS MODAL SUBMISSIONS
   if (
     interaction.isModalSubmit() &&
     interaction.customId.startsWith("zomb_vc_modal|")
@@ -2661,7 +2727,45 @@ if (
     }
 
     const { channel } = data;
-    const value = interaction.fields.getTextInputValue("voice_value").trim();
+
+    if (action === "settings") {
+      const name = interaction.fields
+        .getTextInputValue("voice_name")
+        .trim()
+        .replace(/\s+/g, " ");
+
+      const limitValue = interaction.fields
+        .getTextInputValue("voice_limit")
+        .trim();
+
+      const limit = Number(limitValue);
+
+      if (!name) {
+        return interaction.reply({
+          content: "Enter a valid room name.",
+          ephemeral: true
+        });
+      }
+
+      if (!/^\d+$/.test(limitValue) || limit < 0 || limit > 99) {
+        return interaction.reply({
+          content: "Enter a member limit from 0 to 99.",
+          ephemeral: true
+        });
+      }
+
+      await channel.setName(name);
+      await channel.setUserLimit(limit);
+
+      return interaction.reply({
+        content: "Your voice room settings have been updated.",
+        ephemeral: true
+      });
+    }
+
+    const value = interaction.fields
+      .getTextInputValue("voice_value")
+      .trim();
 
     if (action === "rename") {
       const name = value.replace(/\s+/g, " ").slice(0, 100);
@@ -2701,59 +2805,6 @@ if (
       });
     }
   }
-
-  // KICK / TRANSFER SELECT MENU
-  if (
-    interaction.isStringSelectMenu() &&
-    interaction.customId.startsWith("zomb_vc_select|")
-  ) {
-    const [, action, channelId] = interaction.customId.split("|");
-
-    const data = await getVoiceControlRoom(interaction, channelId);
-
-    if (!data) {
-      return interaction.reply({
-        content: "You no longer own this voice room.",
-        ephemeral: true
-      });
-    }
-
-    const { guild, channel, roomData } = data;
-    const targetId = interaction.values[0];
-
-    const target = await guild.members.fetch(targetId).catch(() => null);
-
-    if (
-      !target ||
-      target.user.bot ||
-      target.voice.channelId !== channel.id
-    ) {
-      return interaction.reply({
-        content: "That member is no longer in your voice room.",
-        ephemeral: true
-      });
-    }
-
-    if (action === "kick") {
-      await target.voice.disconnect("Removed by voice room owner");
-
-      return interaction.reply({
-        content: `**${target.user.username}** was removed from your voice room.`,
-        ephemeral: true
-      });
-    }
-
-    if (action === "transfer") {
-      roomData.ownerId = target.id;
-      saveVoiceRoomData();
-
-      return interaction.reply({
-        content: `Voice room ownership has been transferred to <@${target.id}>.`,
-        ephemeral: true
-      });
-    }
-  }
-}
     // ==========================================
     // SLASH COMMANDS
     // ==========================================
