@@ -2865,9 +2865,20 @@ if (command === "~warn") {
     });
   }
 
-  const target =
-    message.mentions.members.first() ||
-    await message.guild.members.fetch(args[1]).catch(() => null);
+  if (!args[1]) {
+  return message.reply({
+    embeds: [
+      zombEmbed(
+        "Missing User",
+        "Please provide a username, user mention, or user ID."
+      )
+    ]
+  });
+}
+
+const target =
+  message.mentions.members.first() ||
+  await message.guild.members.fetch(args[1]).catch(() => null);
 
   if (!target) {
     return message.reply({
