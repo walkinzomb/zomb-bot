@@ -8400,16 +8400,7 @@ async function start() {
     throw new Error("DISCORD_TOKEN environment variable is missing.");
   }
 
-  // Validate vanity monitoring data
-  for (const [guildId, data] of Object.entries(vanityData.guilds)) {
-    if (!Array.isArray(data.codes)) {
-      data.codes = [];
-    }
-
-    if (typeof data.enabled !== "boolean") {
-      data.enabled = false;
-    }
-  }
+  
 
   saveVanityData();
 
