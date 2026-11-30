@@ -2184,6 +2184,48 @@ if (!category) {
   }
 }
 // ==========================================
+// ZOMB TICKET CLOSE BUTTON
+// ==========================================
+
+if (
+  interaction.isButton() &&
+  interaction.customId === "zomb_ticket_close"
+) {
+  const channel = interaction.channel;
+
+  if (!channel || !channel.isTextBased()) {
+    return interaction.reply({
+      content: "Ticket channel not found.",
+      ephemeral: true
+    });
+  }
+
+  const member = interaction.member;
+
+  const isStaff =
+    member.permissions?.has(PermissionFlagsBits.ManageChannels) ||
+    member.permissions?.has(PermissionFlagsBits.Administrator);
+
+  if (!isStaff) {
+    return interaction.reply({
+      content: "You don't have permission to close this ticket.",
+      ephemeral: true
+    });
+  }
+
+  await interaction.reply({
+    content: "Ticket closed. Deleting channel..."
+  });
+
+  setTimeout(async () => {
+    await channel.delete("Ticket closed").catch(error => {
+      console.error("[ZOMB TICKET DELETE ERROR]", error);
+    });
+  }, 1500);
+
+  return;
+}
+// ==========================================
 // ZOMB VOICE CONTROL BUTTONS
 // ==========================================
 
