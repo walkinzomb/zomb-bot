@@ -149,11 +149,11 @@ async function createZombDashboard(guild, member, stats) {
 
   drawZombBackground(ctx, width, height);
 
+ 
   // ==========================================
-  // ZOMB HEADER + MEMBER PROFILE
+  // STATBOT-STYLE MEMBER HEADER
   // ==========================================
 
-  // Member profile picture
   const avatarSize = 68;
   const avatarX = 40;
   const avatarY = 35;
@@ -168,14 +168,7 @@ async function createZombDashboard(guild, member, stats) {
 
     ctx.save();
     ctx.beginPath();
-    ctx.arc(
-      avatarX + avatarSize / 2,
-      avatarY + avatarSize / 2,
-      avatarSize / 2,
-      0,
-      Math.PI * 2
-    );
-    ctx.closePath();
+    ctx.roundRect(avatarX, avatarY, avatarSize, avatarSize, 15);
     ctx.clip();
 
     ctx.drawImage(
@@ -191,24 +184,35 @@ async function createZombDashboard(guild, member, stats) {
     console.error("[ZOMB AVATAR ERROR]", error);
   }
 
-  // ZOMB branding
-  ctx.fillStyle = "#00D9FF";
-  ctx.font = "bold 34px sans-serif";
-  ctx.fillText("ZOMB", 125, 65);
+  // Display name: server nickname, then global display name
+  const displayName =
+    member.nickname ||
+    member.user.globalName ||
+    member.user.username;
 
-  // Member username
+  const username = member.user.username;
+
+  // Display name
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = "20px sans-serif";
-  ctx.fillText(member.user.username, 125, 98);
+  ctx.font = "bold 29px sans-serif";
+  ctx.fillText(displayName, 125, 65);
 
-  // Report title
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "20px sans-serif";
-  ctx.fillText("MEMBER ACTIVITY REPORT", 330, 75);
+  // Username
+  const nameWidth = ctx.measureText(displayName).width;
 
-  ctx.fillStyle = "#8A9BA8";
-  ctx.font = "15px sans-serif";
-  ctx.fillText("MEMBER STATISTICS", 40, 200);
+  ctx.fillStyle = "#A0A0A0";
+  ctx.font = "20px sans-serif";
+  ctx.fillText(
+    username,
+    125 + nameWidth + 10,
+    65
+  );
+
+  // Member report subtitle
+  ctx.fillStyle = "#A0A0A0";
+  ctx.font = "17px sans-serif";
+  ctx.fillText("MEMBER ACTIVITY REPORT", 125, 92);
+
 
   // ==========================================
   // STATISTICS CARDS
@@ -265,6 +269,11 @@ async function createZombDashboard(guild, member, stats) {
     40,
     725
   );
+  ctx.fillStyle = "#A0A0A0";
+ctx.font = "bold 17px sans-serif";
+ctx.textAlign = "right";
+ctx.fillText("Powered by ZOMB", 960, 725);
+ctx.textAlign = "left";
 
   return canvas.toBuffer("image/png");
 }
