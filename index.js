@@ -8660,8 +8660,7 @@ return message.reply(
       new ActionRowBuilder().addComponents(menu)
     ]
   });
-}
-
+});
 
 // ==========================================
 // BOT READY
