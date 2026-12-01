@@ -1746,34 +1746,11 @@ client.on("interactionCreate", async interaction => {
 // ZOMB HELP DROPDOWN HANDLER
 // ==========================================
 
+
 if (
   interaction.isStringSelectMenu() &&
   interaction.customId === "zomb_help_menu"
 ) {
-  const categories = {
-    general: "GENERAL",
-    moderation: "MODERATION",
-    roles: "ROLE MANAGEMENT",
-    fun: "FUN",
-    vouch: "VOUCH SYSTEM",
-    security: "SECURITY",
-    whitelist: "WHITELIST",
-    autoresponder: "AUTORESPONDER",
-    aliases: "ALIASES",
-    afk: "AFK",
-    statistics: "STATISTICS",
-    logging: "LOGGING"
-  };
-
-  const selected = interaction.values[0];
-
-  if (!categories[selected]) {
-    return interaction.reply({
-      content: "Invalid help category.",
-      ephemeral: true
-    });
-  }
-
   const helpPages = {
     general:
       `\`~prefix\` — View current prefix\n` +
@@ -1877,26 +1854,45 @@ if (
       `\`~logs setup\` — Set up server logging`
   };
 
-  
+  const categories = {
+    general: "GENERAL",
+    moderation: "MODERATION",
+    roles: "ROLE MANAGEMENT",
+    fun: "FUN",
+    vouch: "VOUCH SYSTEM",
+    security: "SECURITY",
+    whitelist: "WHITELIST",
+    autoresponder: "AUTORESPONDER",
+    aliases: "ALIASES",
+    afk: "AFK",
+    statistics: "STATISTICS",
+    logging: "LOGGING"
+  };
+
+  const selected = interaction.values[0];
+
+  if (!categories[selected]) {
+    return interaction.reply({
+      content: "Invalid help category.",
+      ephemeral: true
+    });
+  }
+
+  const counts = {};
+
+  for (const [key, page] of Object.entries(helpPages)) {
+    counts[key] = (page.match(/`[^`]+`/g) || []).length;
+  }
+
   const menu = new StringSelectMenuBuilder()
     .setCustomId("zomb_help_menu")
     .setPlaceholder("Select a command category")
-    
-.addOptions(
-  { label: "General (3)", value: "general" },
-  { label: "Moderation (19)", value: "moderation" },
-  { label: "Role Management (10)", value: "roles" },
-  { label: "Fun (7)", value: "fun" },
-  { label: "Vouch System (6)", value: "vouch" },
-  { label: "Security (9)", value: "security" },
-  { label: "Whitelist (6)", value: "whitelist" },
-  { label: "Autoresponder (6)", value: "autoresponder" },
-  { label: "Aliases (3)", value: "aliases" },
-  { label: "AFK (2)", value: "afk" },
-  { label: "Statistics (5)", value: "statistics" },
-  { label: "Logging (1)", value: "logging" }
-);
-
+    .addOptions(
+      ...Object.entries(categories).map(([key, name]) => ({
+        label: `${name.charAt(0) + name.slice(1).toLowerCase()} (${counts[key]})`,
+        value: key
+      }))
+    );
 
   return interaction.update({
     embeds: [
@@ -1911,6 +1907,7 @@ if (
     ]
   });
 }
+
 // ==========================================
 // TIC TAC TOE BUTTONS
 // ==========================================
