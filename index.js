@@ -25,7 +25,7 @@ const {
   TextInputStyle
 } = require("discord.js");
 
-const { createCanvas, GlobalFonts } = require("@napi-rs/canvas");
+const { createCanvas, GlobalFonts, loadImage } = require("@napi-rs/canvas");
 
 const fontPath = path.join(
   __dirname,
@@ -139,78 +139,120 @@ function drawZombActivityChart(ctx, x, y, width, height, daily, metric) {
   });
 }
 
-function createZombDashboard(guild, member, stats) {
+
+async function createZombDashboard(guild, member, stats) {
   const width = 1000;
- const height = 760;
+  const height = 760;
 
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext("2d");
 
   drawZombBackground(ctx, width, height);
 
+  // ==========================================
+  // ZOMB HEADER + MEMBER PROFILE
+  // ==========================================
 
+  // Member profile picture
+  const avatarSize = 68;
+  const avatarX = 40;
+  const avatarY = 35;
+
+  try {
+    const avatarURL = member.user.displayAvatarURL({
+      extension: "png",
+      size: 128
+    });
+
+    const avatar = await loadImage(avatarURL);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(
+      avatarX + avatarSize / 2,
+      avatarY + avatarSize / 2,
+      avatarSize / 2,
+      0,
+      Math.PI * 2
+    );
+    ctx.closePath();
+    ctx.clip();
+
+    ctx.drawImage(
+      avatar,
+      avatarX,
+      avatarY,
+      avatarSize,
+      avatarSize
+    );
+
+    ctx.restore();
+  } catch (error) {
+    console.error("[ZOMB AVATAR ERROR]", error);
+  }
+
+  // ZOMB branding
   ctx.fillStyle = "#00D9FF";
   ctx.font = "bold 34px sans-serif";
-  ctx.fillText("ZOMB", 40, 55);
+  ctx.fillText("ZOMB", 125, 65);
 
+  // Member username
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "20px sans-serif";
-  ctx.fillText("MEMBER ACTIVITY REPORT", 160, 55);
+  ctx.fillText(member.user.username, 125, 98);
 
-  
-
+  // Report title
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = "bold 25px sans-serif";
-  ctx.fillText(member.user.username, 40, 165);
+  ctx.font = "20px sans-serif";
+  ctx.fillText("MEMBER ACTIVITY REPORT", 330, 75);
 
   ctx.fillStyle = "#8A9BA8";
   ctx.font = "15px sans-serif";
   ctx.fillText("MEMBER STATISTICS", 40, 200);
 
+  // ==========================================
+  // STATISTICS CARDS
+  // ==========================================
+
   drawZombCard(ctx, 40, 235, 210, 105, "Total Messages", stats.messages || 0);
 
   drawZombCard(
-    ctx,
-    270,
-    235,
-    210,
-    105,
+    ctx, 270, 235, 210, 105,
     "Voice Hours",
     ((stats.voiceSeconds || 0) / 3600).toFixed(1)
   );
 
   drawZombCard(
-    ctx,
-    500,
-    235,
-    210,
-    105,
+    ctx, 500, 235, 210, 105,
     "Text Channels",
     Object.keys(stats.textChannels || {}).length
   );
 
   drawZombCard(
-    ctx,
-    730,
-    235,
-    230,
-    105,
+    ctx, 730, 235, 230, 105,
     "Voice Channels",
     Object.keys(stats.voiceChannels || {}).length
   );
+
+  // ==========================================
   // ACTIVITY CHARTS
+  // ==========================================
 
-drawZombActivityChart(
-  ctx, 40, 370, 440, 220,
-  stats.daily || {},
-  "messages"
-);
+  drawZombActivityChart(
+    ctx, 40, 370, 440, 220,
+    stats.daily || {},
+    "messages"
+  );
 
-drawZombActivityChart(
-  ctx, 510, 370, 450, 220,
-  stats.daily || {},
-  "voiceSeconds"
-);
+  drawZombActivityChart(
+    ctx, 510, 370, 450, 220,
+    stats.daily || {},
+    "voiceSeconds"
+  );
+
+  // ==========================================
+  // FOOTER
+  // ==========================================
 
   ctx.fillStyle = "#00D9FF";
   ctx.font = "bold 18px sans-serif";
@@ -226,6 +268,7 @@ drawZombActivityChart(
 
   return canvas.toBuffer("image/png");
 }
+
 
 // ==========================================
 // ZOMB CONFIGURATION
@@ -3391,11 +3434,11 @@ if (
     target.id
   );
 
-  const image = createZombDashboard(
-    message.guild,
-    target,
-    stats
-  );
+ const image = await createZombDashboard(
+  message.guild,
+  target,
+  stats
+);
 
   const attachment = new AttachmentBuilder(
     image,
