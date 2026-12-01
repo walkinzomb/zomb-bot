@@ -7121,14 +7121,18 @@ if (command === "~forcerestart") {
     channels = await message.guild.channels.fetch();
 
     const unavailable = channels.filter(
-      channel => channel && (!channel.deletable || !channel.manageable)
-    );
+   const unavailable = channels.filter(
+  channel => channel && !channel.deletable
+);
 
-    if (unavailable.size > 0) {
-      return message.reply(
-        "ZOMB cannot delete every channel. Check its permissions before restarting."
-      );
-    }
+if (unavailable.size > 0) {
+  return message.reply(
+    "ZOMB cannot delete these channels:\n" +
+    unavailable.map(channel =>
+      `#${channel.name} (${channel.id})`
+    ).join("\n")
+  );
+}
 
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
