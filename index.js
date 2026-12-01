@@ -7095,6 +7095,7 @@ if (command === "~jail" || command === "~unjail") {
     return;
   }
   
+
 if (command === "~forcerestart") {
   if (message.author.id !== message.guild.ownerId) {
     return message.reply("Only the server owner can use this command.");
@@ -7121,18 +7122,133 @@ if (command === "~forcerestart") {
     channels = await message.guild.channels.fetch();
 
     const unavailable = channels.filter(
-   const unavailable = channels.filter(
-  channel => channel && !channel.deletable
-);
+      channel => channel && !channel.deletable
+    );
 
-if (unavailable.size > 0) {
-  return message.reply(
-    "ZOMB cannot delete these channels:\n" +
-    unavailable.map(channel =>
-      `#${channel.name} (${channel.id})`
-    ).join("\n")
-  );
+    if (unavailable.size > 0) {
+      return message.reply(
+        "ZOMB cannot delete these channels:\n" +
+        unavailable.map(channel =>
+          `#${channel.name} (${channel.id})`
+        ).join("\n")
+      );
+    }
+
+    const row = new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId("zomb_forcerestart_confirm")
+        .setLabel("Confirm Restart")
+        .setStyle(ButtonStyle.Danger),
+
+      new ButtonBuilder()
+        .setCustomId("zomb_forcerestart_cancel")
+        .setLabel("Cancel")
+        .setStyle(ButtonStyle.Secondary)
+    );
+
+    const prompt = await message.reply({
+      embeds: [
+        zombEmbed(
+          "SERVER RESTART CONFIRMATION",
+          "**WARNING: THIS ACTION IS PERMANENT.**\n\n" +
+          "You are about to delete every channel and category in this server.\n\n" +
+          "**Your roles, members, and server settings will remain.**\n\n" +
+          "Press Confirm Restart to permanently empty the server."
+        )
+      ],
+      components: [row]
+    });
+
+    const interaction = await prompt.awaitMessageComponent({
+      filter: i =>
+        i.user.id === message.guild.ownerId &&
+        (
+          i.customId === "zomb_forcerestart_confirm" ||
+          i.customId === "zomb_forcerestart_cancel"
+        ),
+      time: 30000
+    }).catch(() => null);
+
+    if (!interaction) {
+      await prompt.edit({
+        embeds: [
+          zombEmbed(
+            "SERVER RESTART CANCELLED",
+            "Confirmation expired. No channels were deleted."
+          )
+        ],
+        components: []
+      }).catch(() => {});
+
+      return;
+    }
+
+    if (interaction.customId === "zomb_forcerestart_cancel") {
+      await interaction.update({
+        embeds: [
+          zombEmbed(
+            "SERVER RESTART CANCELLED",
+            "The operation was cancelled. No channels were deleted."
+          )
+        ],
+        components: []
+      });
+
+      return;
+    }
+
+    await interaction.update({
+      embeds: [
+        zombEmbed(
+          "SERVER RESTARTING",
+          "Confirmation accepted. ZOMB is deleting the server channels and categories."
+        )
+      ],
+      components: []
+    });
+
+    channels = await message.guild.channels.fetch();
+
+    const unavailableAfterConfirm = channels.filter(
+      channel => channel && !channel.deletable
+    );
+
+    if (unavailableAfterConfirm.size > 0) {
+      await message.channel.send(
+        "Restart stopped. ZOMB cannot delete:\n" +
+        unavailableAfterConfirm.map(channel =>
+          `#${channel.name} (${channel.id})`
+        ).join("\n")
+      ).catch(() => {});
+
+      return;
+    }
+
+    const orderedChannels = [...channels.values()]
+      .filter(channel => channel)
+      .sort((a, b) => {
+        if (a.type === 4) return 1;
+        if (b.type === 4) return -1;
+        return 0;
+      });
+
+    for (const channel of orderedChannels) {
+      await channel.delete(
+        `Server force restart requested by ${message.author.tag}`
+      );
+    }
+
+    console.log(
+      `[ZOMB FORCERESTART] Server ${message.guild.id} has been emptied.`
+    );
+
+  } catch (error) {
+    console.error("[ZOMB FORCERESTART ERROR]", error);
+  }
+
+  return;
 }
+
 
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
