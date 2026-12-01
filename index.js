@@ -7077,14 +7077,7 @@ if (command === "~jail" || command === "~unjail") {
         throw error;
       }
 
-      await newChannel.send({
-        embeds: [
-          zombEmbed(
-            "CHANNEL RESTARTED",
-            "This channel has been successfully restarted."
-          )
-        ]
-      });
+     await newChannel.send("first");
     } catch (error) {
       console.error("[ZOMB NUKE ERROR]", error);
 
