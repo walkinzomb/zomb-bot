@@ -557,50 +557,25 @@ const client = new Client({
 // ==========================================
 
 function zombEmbed(title, description, color = 0x00CFFF) {
-  const botUser = client.user;
-
-  const embed = new EmbedBuilder()
+  return new EmbedBuilder()
     .setColor(color)
-    .setAuthor({
-      name: "ZOMB",
-      iconURL: botUser?.displayAvatarURL({ size: 128 }) || undefined
-    })
+    .setAuthor({ name: "ZOMB" })
+    .setTitle(title || null)
     .setDescription(String(description).slice(0, 4000))
-    .setFooter({
-      text: "ZOMB SECURITY",
-      iconURL: botUser?.displayAvatarURL({ size: 64 }) || undefined
-    })
+    .setFooter({ text: "ZOMB" })
     .setTimestamp();
-
-  if (title) {
-    embed.setTitle(title);
-  }
-
-  if (botUser) {
-    embed.setThumbnail(botUser.displayAvatarURL({ size: 256 }));
-  }
-
-  return embed;
 }
 
-function zombPayload(payload, title = "SYSTEM MESSAGE") {
+function zombPayload(payload, title = "NOTICE") {
   if (typeof payload === "string") {
-    return {
-      embeds: [zombEmbed(title, payload)]
-    };
+    return { embeds: [zombEmbed(title, payload)] };
   }
 
-  if (!payload || typeof payload !== "object") {
-    return payload;
-  }
-
-  if (payload.embeds?.length) {
-    return payload;
-  }
+  if (!payload || typeof payload !== "object") return payload;
+  if (payload.embeds?.length) return payload;
 
   if (payload.content) {
     const { content, ...rest } = payload;
-
     return {
       ...rest,
       embeds: [zombEmbed(title, content)]
@@ -609,7 +584,6 @@ function zombPayload(payload, title = "SYSTEM MESSAGE") {
 
   return payload;
 }
-
 
 // ==========================================
 // SLASH COMMANDS
