@@ -7881,27 +7881,28 @@ if (command === "~stripstaff") {
         );
       }
 
+     
       const sent = await sendAntiNukeLog(
         guild,
-        "LOGGING TEST",
-        "ZOMB successfully configured the Anti-Nuke security log system."
+        "Anti-Nuke Enabled",
+        "Anti-Nuke logging has been successfully configured."
       );
 
       if (!sent) {
         return message.reply(
-          `The Anti-Nuke category and ${logChannel} were created, but ZOMB could not send the test log. Check its permissions.`
+          `Anti-Nuke was configured, but ZOMB couldn't send the confirmation log. Check its permissions.`
         );
       }
 
       return message.reply(
-        `Anti-Nuke logging has been configured successfully.\n\nCategory: ${category.name}\nLog channel: ${logChannel}`
+        `Anti-Nuke logging enabled.\n\nCategory: ${category.name}\nLog channel: ${logChannel}`
       );
 
     } catch (error) {
       console.error("[ZOMB ANTI-NUKE SETUP ERROR]", error);
 
       return message.reply(
-        "ZOMB could not complete Anti-Nuke setup. Check its server permissions."
+        "ZOMB couldn't complete Anti-Nuke setup. Check its server permissions."
       );
     }
   }
@@ -8500,23 +8501,25 @@ return message.reply(
       return message.reply("ZOMB could not save the logging channel.");
     }
 
+    
     const sent = await sendAntiNukeLog(
       message.guild,
-      "LOGGING TEST",
-      "ZOMB successfully connected to this security log channel."
+      "Security Logs Connected",
+      "ZOMB is now connected to this security log channel."
     );
 
     if (!sent) {
       return message.reply(
-        "The channel was saved, but ZOMB could not send the test embed. Check its channel permissions."
+        "The channel was saved, but ZOMB couldn't send the confirmation embed. Check its channel permissions."
       );
     }
 
     return message.reply(
-      `Logging has been configured successfully in ${logChannel}.`
+      `Logging configured successfully in ${logChannel}.`
     );
   }
   }
+
   
   
   // ==========================================
