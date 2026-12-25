@@ -1,6 +1,56 @@
 const fs = require("fs");
 const path = require("path");
 
+// ==========================================
+// ZOMB HOLIDAY SNOWFLAKE SYSTEM
+// ==========================================
+
+const SNOWFLAKE_FILE =
+  process.env.SNOWFLAKE_FILE ||
+  path.join("/data", "zomb-snowflakes.json");
+
+function loadSnowflakes() {
+  try {
+    return JSON.parse(
+      fs.readFileSync(SNOWFLAKE_FILE, "utf8")
+    );
+  } catch {
+    return { guilds: {} };
+  }
+}
+
+const snowflakeData = loadSnowflakes();
+
+function saveSnowflakes() {
+  try {
+    fs.mkdirSync(path.dirname(SNOWFLAKE_FILE), {
+      recursive: true
+    });
+
+    fs.writeFileSync(
+      SNOWFLAKE_FILE,
+      JSON.stringify(snowflakeData, null, 2)
+    );
+
+    return true;
+  } catch (error) {
+    console.error("[ZOMB SNOWFLAKE ERROR]", error);
+    return false;
+  }
+}
+
+function getSnowflakeGuild(guildId) {
+  if (!snowflakeData.guilds[guildId]) {
+    snowflakeData.guilds[guildId] = {
+      messageCount: 0,
+      balances: {},
+      gifts: {}
+    };
+  }
+
+  return snowflakeData.guilds[guildId];
+}
+
 const {
   Client,
   GatewayIntentBits,
@@ -1490,7 +1540,68 @@ function buildVoiceControlPanel(channelId) {
 
 client.on("interactionCreate", async interaction => {
   try {
-    
+    // ==========================================
+// ZOMB HOLIDAY GIFT CLAIM
+// ==========================================
+
+if (
+  interaction.isButton() &&
+  interaction.customId.startsWith("zomb_snowflake_claim|")
+) {
+  const [, guildId, giftId] =
+    interaction.customId.split("|");
+
+  const data = snowflakeData.guilds[guildId];
+  const gift = data?.gifts?.[giftId];
+
+  if (!gift || !interaction.guildId ||
+      interaction.guildId !== guildId) {
+    return interaction.reply({
+      content: "This gift is no longer available.",
+      ephemeral: true
+    });
+  }
+
+  if (gift.claimed) {
+    return interaction.reply({
+      content: "This gift has already been claimed.",
+      ephemeral: true
+    });
+  }
+
+  gift.claimed = true;
+
+  const oldBalance =
+    data.balances[interaction.user.id] || 0;
+
+  data.balances[interaction.user.id] =
+    oldBalance + gift.amount;
+
+  if (!saveSnowflakes()) {
+    gift.claimed = false;
+    data.balances[interaction.user.id] = oldBalance;
+
+    return interaction.reply({
+      content: "Could not save your snowflakes. Try again.",
+      ephemeral: true
+    });
+  }
+
+  const disabledButton = new ButtonBuilder()
+    .setCustomId("zomb_snowflake_claimed")
+    .setLabel("Gift Claimed")
+    .setEmoji("❄️")
+    .setStyle(ButtonStyle.Secondary)
+    .setDisabled(true);
+
+  return interaction.update({
+    content:
+      `🎁 <@${interaction.user.id}> claimed **${gift.amount} ❄️ snowflakes**!`,
+    components: [
+      new ActionRowBuilder().addComponents(disabledButton)
+    ]
+  });
+}
       // ==========================================
 // ZOMB HELP DROPDOWN HANDLER
 // ==========================================
@@ -2823,6 +2934,61 @@ client.on("messageCreate", async message => {
   if (!message.guild || message.author.bot) return;
 recordMessageStat(message);
 
+// ==========================================
+// ZOMB HOLIDAY GIFT DROPS
+// ==========================================
+
+const holidayData = getSnowflakeGuild(
+  message.guild.id
+);
+
+holidayData.messageCount++;
+
+if (holidayData.messageCount >= 6) {
+  holidayData.messageCount = 0;
+
+  const giftId =
+    Date.now().toString(36) +
+    Math.random().toString(36).slice(2, 8);
+
+  holidayData.gifts[giftId] = {
+    claimed: false,
+    amount: Math.floor(Math.random() * 15) + 1,
+    channelId: message.channel.id
+  };
+
+  saveSnowflakes();
+
+  const giftEmbed = new EmbedBuilder()
+    .setColor(0x00D9FF)
+    .setTitle("HOLIDAY GIFT DROP")
+    .setDescription(
+      "A holiday gift has dropped!\n\n" +
+      "Click the present below to claim your random snowflakes."
+    )
+    .setFooter({ text: "ZOMB" })
+    .setTimestamp();
+
+  const giftButton = new ButtonBuilder()
+    .setCustomId(
+      `zomb_snowflake_claim|${message.guild.id}|${giftId}`
+    )
+    .setLabel("Claim Gift")
+    .setEmoji("❄️")
+    .setStyle(ButtonStyle.Primary);
+
+  await message.channel.send({
+    embeds: [giftEmbed],
+    components: [
+      new ActionRowBuilder().addComponents(giftButton)
+    ]
+  }).catch(error => {
+    console.error("[ZOMB GIFT DROP ERROR]", error);
+    delete holidayData.gifts[giftId];
+    saveSnowflakes();
+  });
+}
+
   
 const prefix = getPrefix(message.guild.id);
 
@@ -2831,6 +2997,31 @@ let args = message.content.trim().split(/\s+/);
 if (!args[0].startsWith(prefix)) return;
 
 let command = "~" + args[0].slice(prefix.length).toLowerCase();
+// ==========================================
+// ZOMB SNOWFLAKE BALANCE
+// ==========================================
+
+if (
+  command === "~snowflakes" ||
+  command === "~sf"
+) {
+  const target =
+    message.mentions.users.first() || message.author;
+
+  const data = getSnowflakeGuild(message.guild.id);
+
+  const balance = data.balances[target.id] || 0;
+
+  return message.reply({
+    embeds: [
+      zombEmbed(
+        "SNOWFLAKE BALANCE",
+        `**Member:** ${target}\n` +
+        `**Snowflakes:** ${balance} ❄️`
+      )
+    ]
+  });
+}
 // ==========================================
 // ZOMB PREFIX COMMAND
 // ==========================================
